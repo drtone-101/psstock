@@ -134,7 +134,7 @@ async function withData(mutate, fn) {
 }
 
 function sendError(res, e) {
-  if (e && e.constructor && e.constructor.name === 'AppError') {
+  if (e && e.is_app_error) {
     res.status(400).json({ error: e.message, details: e.details || null });
   } else {
     console.error(e);

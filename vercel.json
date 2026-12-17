@@ -1,8 +1,21 @@
 {
+  "buildCommand": "node scripts/vercel-build.js",
+  "outputDirectory": "public",
   "functions": {
-    "api/*.js": { "includeFiles": "index.html", "maxDuration": 15 }
+    "api/*.js": {
+      "includeFiles": "index.html",
+      "maxDuration": 15
+    }
   },
   "headers": [
-    { "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
   ]
 }

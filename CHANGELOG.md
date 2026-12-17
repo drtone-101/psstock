@@ -11,6 +11,11 @@
 - Remote mode in `index.html`: detected via `/api/health`; local mode (file:// or plain static server) unchanged.
 - Neon project `psstock` (region aws-ap-southeast-1). Empty database seeds itself on first request with DEMO users/products and the 4 real locations.
 
+### Deploy
+- Live at https://psstock-snowy.vercel.app (Vercel Hobby plan, function region sin1). Deployed by direct file upload; the Vercel project is NOT linked to GitHub (user declined installing the Vercel GitHub app), so a push does not redeploy.
+- `scripts/vercel-build.js` copies `index.html` to `public/` and injects jsQR from the `jsqr` npm package when the inline vendor block is empty (keeps the upload small).
+- Server detects rule errors via `is_app_error` instead of the class name, so minified code still returns 400.
+
 ### Data model notes (PRD §11)
 - No entity/field changes. New infra table `app_meta` (`schema_version`, `seq`, `last_export_at`) replaces the browser `meta` object.
 - JSON restore in remote mode replaces data for all branches but never deletes existing `audit_log` rows; ID sequence never goes backwards.

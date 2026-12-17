@@ -189,7 +189,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   const MASTER_ENTITIES = ['product', 'sku', 'location', 'user'];
   const PK = { product: 'product_id', sku: 'sku', location: 'location_id', user: 'user_id' };
 
-  class AppError extends Error { constructor(msg, details) { super(msg); this.details = details || null; } }
+  class AppError extends Error { constructor(msg, details) { super(msg); this.details = details || null; this.is_app_error = true; } }
 
   /* =====================================================================
      DATA ACCESS MODULE — the ONLY code that touches storage.
