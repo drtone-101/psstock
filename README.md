@@ -1,9 +1,14 @@
-# PS Stock — Phase 1 (local-only)
-Run on localhost (camera scanning needs localhost or HTTPS):
+# PS Stock
 
-    cd ps-stock
-    npx http-server -p 8080     # or: python3 -m http.server 8080
-    # open http://localhost:8080
+## Modes
+- **Local** (Phase 1): open `index.html` via any static server (`npx http-server -p 8080`). Data stays in that browser.
+- **Remote** (Vercel + Neon): deploy this repo to Vercel with env `DATABASE_URL` (Neon pooled connection string). The page detects `/api/health` and uses the shared database.
 
-Data lives only in this browser. Use the "ข้อมูล" tab to export a JSON backup regularly.
-Tests: `node tests/core.test.js` · `node tests/e2e.smoke.js` (needs playwright).
+## Database
+Apply `db/schema.sql` once to a new Neon database. The first request seeds DEMO users/products and the 4 locations.
+
+## Tests
+`node tests/core.test.js` (business rules) · `node tests/e2e.smoke.js` (browser flow, needs playwright).
+
+## Security note
+There is no login and no access protection (owner's decision, 2026-12-17). Anyone with the URL can read and change stock data.

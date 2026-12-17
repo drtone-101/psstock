@@ -1,5 +1,20 @@
 # Changelog — PS Stock (`ps-stock`)
 
+## [0.3.0] — 2026-12-17 · Shared database (Neon) + Vercel API — deviation from PRD, requested by the user
+### Why
+- User asked on 2026-12-17 to connect a Neon database and deploy on Vercel. This moves Phase 3 items (shared data, backend) forward and overrides PRD §14 "no backend" for this project.
+- Access protection: user chose **no protection** (anyone with the URL can read and change data; staff identity is a name picker, not a login).
+
+### Added
+- `api/health.js`, `api/state.js`, `api/command.js`, `api/_lib.js`: Vercel serverless functions. The server runs the same rule code as the browser (extracted from `<script id="ps-core">`), inside one transaction serialized with `SELECT ... FOR UPDATE`, then writes only changed rows.
+- `db/schema.sql`: one table per PRD §11 entity + `app_meta`. `audit_log` is append-only at DB level (trigger blocks UPDATE/DELETE).
+- Remote mode in `index.html`: detected via `/api/health`; local mode (file:// or plain static server) unchanged.
+- Neon project `psstock` (region aws-ap-southeast-1). Empty database seeds itself on first request with DEMO users/products and the 4 real locations.
+
+### Data model notes (PRD §11)
+- No entity/field changes. New infra table `app_meta` (`schema_version`, `seq`, `last_export_at`) replaces the browser `meta` object.
+- JSON restore in remote mode replaces data for all branches but never deletes existing `audit_log` rows; ID sequence never goes backwards.
+
 ## [0.2.0] — 2026-12-17 · Phase 1 decisions applied (awaiting review)
 ### Changed (user answers to Open Questions)
 - OQ2 `return` enabled: customer return/exchange recorded by branch staff with a reason per line; stock goes into the creator's branch or another branch. If another branch, that branch must confirm receipt first; back office always confirms. No source location is decremented.
