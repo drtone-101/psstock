@@ -737,12 +737,46 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   const DT = ENUMS.doc_type, ST = ENUMS.status, RL = ENUMS.role;
   const CURRENT_USER_KEY = 'ps_stock_current_user';
 
+  // Two data modes behind the same data-access interface:
+  //  - local: data in this browser's localStorage (Phase 1, file:// or plain static server)
+  //  - remote: shared Neon database via same-origin /api (Vercel). Detected at boot via /api/health.
+  const REMOTE = { enabled: false };
+  function memoryStorage() { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = v; } }; }
   let store, svc, storageError = null;
-  try {
-    store = createDataStore(window.localStorage);
-    svc = createStockService(store);
-    if (!store.load()) seedDemo(store, svc);
-  } catch (e) { storageError = e; }
+
+  async function api(path, body) {
+    const opt = body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
+    let r;
+    try { r = await fetch('api/' + path, opt); } catch (e) { throw new AppError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
+    let j = null; try { j = await r.json(); } catch (e) { /* non-JSON */ }
+    if (!r.ok) throw new AppError((j && j.error) || ('เซิร์ฟเวอร์ตอบกลับผิดพลาด (' + r.status + ')'), j && j.details);
+    return j;
+  }
+  async function refreshRemote() { const j = await api('state'); store.replaceAll(j.snapshot); }
+
+  // All mutations go through act(): local -> run the rule service directly; remote -> server runs the same rules authoritatively.
+  async function act(name, ...args) {
+    const user = currentUser();
+    if (!REMOTE.enabled) return svc[name](user, ...args);
+    const j = await api('command', { name, user_id: user.user_id, args });
+    store.replaceAll(j.snapshot);
+    return j.result;
+  }
+
+  async function boot() {
+    try {
+      try { const r = await fetch('api/health', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); REMOTE.enabled = j && j.app === 'ps-stock'; } } catch (e) { REMOTE.enabled = false; }
+      if (REMOTE.enabled) {
+        store = createDataStore(memoryStorage(), 'remote');
+        svc = createStockService(store);
+        await refreshRemote();
+      } else {
+        store = createDataStore(window.localStorage);
+        svc = createStockService(store);
+        if (!store.load()) seedDemo(store, svc);
+      }
+    } catch (e) { storageError = e; }
+  }
 
   const $app = document.getElementById('app');
   const $tabs = document.getElementById('tabs');
@@ -759,8 +793,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     const details = e && e.details ? '<ul>' + e.details.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '';
     return '<div class="alert error"><b>' + esc(e.message || String(e)) + '</b>' + details + '</div>';
   }
-  function run(fn, $err) {
-    try { return fn(); } catch (e) {
+  async function run(fn, $err) {
+    try { return await fn(); } catch (e) {
       if (!(e instanceof AppError)) console.error(e);
       if ($err) { $err.innerHTML = errorBox(e); $err.scrollIntoView({ block: 'nearest' }); } else toast(e.message);
       return undefined;
@@ -839,6 +873,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   }
 
   function backupBanner() {
+    if (REMOTE.enabled) return '';
     const m = store.getMeta();
     const last = m.last_export_at ? new Date(m.last_export_at) : null;
     const stale = !last || (Date.now() - last.getTime()) > 24 * 3600 * 1000;
@@ -965,12 +1000,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     const rerender = linePicker(document.getElementById('lines'), state, { getFrom: () => state.from, reason: rule.line_reason_required });
     if (rule.from_type) document.getElementById('from').onchange = e => { state.from = e.target.value; rerender(); };
     if (rule.to_type) document.getElementById('to').onchange = e => { state.to = e.target.value; };
-    const save = send => run(() => {
+    const save = send => run(async () => {
       const input = { doc_type: type, from_location_id: state.from, to_location_id: state.to, lines: state.lines, note: document.getElementById('note').value };
       let id;
-      if (existing) { svc.updateDraft(user, existing.doc_id, input); id = existing.doc_id; } else id = svc.createDocument(user, input);
+      if (existing) { await act('updateDraft', existing.doc_id, input); id = existing.doc_id; } else id = await act('createDocument', input);
       if (send) {
-        try { svc.sendDocument(user, id, ''); }
+        try { await act('sendDocument', id, ''); }
         catch (e) { location.hash = '#/doc/' + id; setTimeout(() => toast('บันทึกเป็นร่างแล้ว แต่ส่งไม่ได้: ' + (e.details ? e.details[0] : e.message)), 50); return; }
       }
       toast(send ? 'ส่งเอกสารแล้ว' : 'บันทึกร่างแล้ว');
@@ -1045,22 +1080,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     const note = () => (document.getElementById('actNote') || {}).value || '';
     const reload = msg => { toast(msg); route(); };
     const b = id2 => document.getElementById(id2);
-    if (b('actSend')) b('actSend').onclick = () => run(() => { svc.sendDocument(user, id, note()); reload('ส่งเอกสารแล้ว'); }, $err);
-    if (b('actRecv')) b('actRecv').onclick = () => run(() => {
+    if (b('actSend')) b('actSend').onclick = () => run(async () => { await act('sendDocument', id, note()); reload('ส่งเอกสารแล้ว'); }, $err);
+    if (b('actRecv')) b('actRecv').onclick = () => run(async () => {
       const q = {}; $app.querySelectorAll('[data-recv]').forEach(i => { q[i.dataset.recv] = i.value === '' ? NaN : Number(i.value); });
-      const mm = svc.receiveDocument(user, id, q, note()); reload(mm ? 'บันทึกรับแล้ว (ติดธง mismatch)' : 'บันทึกรับแล้ว');
+      const mm = await act('receiveDocument', id, q, note()); reload(mm ? 'บันทึกรับแล้ว (ติดธง mismatch)' : 'บันทึกรับแล้ว');
     }, $err);
-    if (b('actConf')) b('actConf').onclick = () => run(() => {
+    if (b('actConf')) b('actConf').onclick = () => run(async () => {
       const ls = {}; $app.querySelectorAll('[data-conf]').forEach(i => { ls[i.dataset.conf] = { qty_confirmed: i.value, reason: ($app.querySelector('[data-reason="' + i.dataset.conf + '"]') || {}).value }; });
       if (isCount) {
         const summary = lines.map(l => { const qc = Number(ls[l.sku].qty_confirmed); const d = qc - l.qty_system; return l.sku + ': ' + l.qty_system + ' → ' + qc + ' (' + (d > 0 ? '+' : '') + d + ')'; }).join('\n');
         if (!window.confirm('ยืนยันปรับยอดที่ ' + locName(doc.to_location_id) + ' อีกครั้ง\n\n' + summary)) return;
       }
-      svc.confirmDocument(user, id, { lines: ls, note: note() }); reload('คอนเฟิร์มแล้ว ยอดสต็อกอัปเดต');
+      await act('confirmDocument', id, { lines: ls, note: note() }); reload('คอนเฟิร์มแล้ว ยอดสต็อกอัปเดต');
     }, $err);
-    if (b('actCancel')) b('actCancel').onclick = () => run(() => {
+    if (b('actCancel')) b('actCancel').onclick = () => run(async () => {
       const r = note(); if (!r.trim()) throw new AppError('ใส่เหตุผลการยกเลิกในช่องหมายเหตุก่อน');
-      svc.cancelDocument(user, id, r); reload('ยกเลิกเอกสารแล้ว');
+      await act('cancelDocument', id, r); reload('ยกเลิกเอกสารแล้ว');
     }, $err);
   }
 
@@ -1096,13 +1131,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     document.getElementById('cq').addEventListener('input', e => draw(e.target.value));
     document.getElementById('cq').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const s = svc.findByCode(e.target.value); if (!s) { toast('ไม่พบสินค้า: ' + e.target.value); return; } e.target.value = s.sku; draw(s.sku); const i = $rows.querySelector('[data-c]'); if (i) i.focus(); });
     document.getElementById('cscan').onclick = () => openScanner(code => { const s = svc.findByCode(code); if (!s) { toast('ไม่พบสินค้า: ' + code + ' ลองค้นด้วยชื่อ'); return; } document.getElementById('cq').value = s.sku; draw(s.sku); const i = $rows.querySelector('[data-c]'); if (i) i.focus(); });
-    document.getElementById('csend').onclick = () => run(() => {
+    document.getElementById('csend').onclick = () => run(async () => {
       const lines = Object.entries(counts).filter(([, c]) => c.qty !== undefined && c.qty !== '').map(([sku, c]) => ({ sku, qty_counted: Number(c.qty), reason: c.reason || '' }));
       if (!lines.length) throw new AppError('ยังไม่ได้กรอกยอดนับ');
       const missing = lines.filter(l => l.qty_counted !== svc.qtyAt(l.sku, loc) && !l.reason.trim()).map(l => l.sku + ': ยอดต่างจากระบบ ต้องใส่เหตุผล (BR-06)');
       if (missing.length) throw new AppError('ส่งไม่ได้', missing);
-      const id = svc.createDocument(user, { doc_type: DT.COUNT_ADJUST, to_location_id: loc, lines });
-      try { svc.sendDocument(user, id, ''); }
+      const id = await act('createDocument', { doc_type: DT.COUNT_ADJUST, to_location_id: loc, lines });
+      try { await act('sendDocument', id, ''); }
       catch (e) { location.hash = '#/doc/' + id; setTimeout(() => toast('บันทึกเป็นร่างแล้ว แต่ส่งไม่ได้: ' + (e.details ? e.details[0] : e.message)), 50); return; }
       toast('ส่งผลนับแล้ว รอหลังบ้านยืนยัน'); location.hash = '#/doc/' + id;
     }, document.getElementById('err'));
@@ -1132,7 +1167,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     const m = store.getMeta();
     const isBO = user.role === RL.BACK_OFFICE;
     $app.innerHTML = '<h2>Export / Import</h2>' +
-      '<div class="alert warn">v1 เก็บข้อมูลในเบราว์เซอร์ของเครื่องนี้เท่านั้น แต่ละเครื่องมีข้อมูลแยกกัน ล้างข้อมูลเบราว์เซอร์แล้วข้อมูลหาย ส่งออกสำรองเป็นประจำ (NFR-07)</div>' +
+      (REMOTE.enabled ? '<div class="alert ok">ข้อมูลอยู่ในฐานข้อมูลกลาง ทุกเครื่องเห็นชุดเดียวกัน ยังควรส่งออกสำรองเป็นระยะ</div>' : '<div class="alert warn">v1 เก็บข้อมูลในเบราว์เซอร์ของเครื่องนี้เท่านั้น แต่ละเครื่องมีข้อมูลแยกกัน ล้างข้อมูลเบราว์เซอร์แล้วข้อมูลหาย ส่งออกสำรองเป็นประจำ (NFR-07)</div>') +
       '<div id="err"></div>' +
       '<div class="card"><h3>ส่งออก (Export)</h3><div class="muted">ส่งออกล่าสุด: ' + esc(m.last_export_at ? fmtTime(m.last_export_at) : 'ยังไม่เคย') + '</div>' +
       '<div class="row" style="margin-top:8px"><button id="exJson" class="primary grow">⬇ สำรองทั้งหมด (JSON)</button></div>' +
@@ -1142,25 +1177,32 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         '<label class="f">นำเข้าข้อมูลหลักจาก CSV (เพิ่มหรืออัปเดตตาม ID)</label><div class="row"><select id="imEnt" class="grow">' + MASTER_ENTITIES.map(e => '<option>' + e + '</option>').join('') + '</select><input type="file" id="imCsv" accept=".csv,text/csv" class="grow"></div>' +
         '<div class="muted" style="margin-top:6px">คอลัมน์ CSV: ' + MASTER_ENTITIES.map(e => '<b>' + e + '</b> = ' + ENTITY_FIELDS[e].join(', ')).join(' · ') + '</div></div>' : '<div class="card muted">การนำเข้าข้อมูลทำได้เฉพาะหลังบ้าน</div>');
     const $err = document.getElementById('err');
-    document.getElementById('exJson').onclick = () => run(() => { download('ps-stock-backup-' + stamp() + '.json', svc.exportJSON(user), 'application/json'); toast('ส่งออกแล้ว'); screenData(user); }, $err);
-    document.getElementById('exCsv').onclick = () => run(() => { const e = document.getElementById('exEnt').value; download('ps-stock-' + e + '-' + stamp() + '.csv', svc.exportCSV(user, e), 'text/csv'); toast('ส่งออกแล้ว'); }, $err);
+    document.getElementById('exJson').onclick = () => run(async () => { download('ps-stock-backup-' + stamp() + '.json', await act('exportJSON'), 'application/json'); toast('ส่งออกแล้ว'); screenData(user); }, $err);
+    document.getElementById('exCsv').onclick = () => run(async () => { const e = document.getElementById('exEnt').value; download('ps-stock-' + e + '-' + stamp() + '.csv', await act('exportCSV', e), 'text/csv'); toast('ส่งออกแล้ว'); }, $err);
     const readFile = (input, cb) => { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { cb(String(r.result)); input.value = ''; }; r.onerror = () => { $err.innerHTML = errorBox(new AppError('อ่านไฟล์ไม่สำเร็จ')); }; r.readAsText(f); };
     if (isBO) {
-      document.getElementById('imJson').onchange = e => readFile(e.target, text => run(() => {
-        if (!window.confirm('การกู้คืนจะแทนที่ข้อมูลทั้งหมดในเครื่องนี้ ควรส่งออกสำรองก่อน ดำเนินการต่อ?')) return;
-        svc.importJSON(user, text);
+      document.getElementById('imJson').onchange = e => readFile(e.target, text => run(async () => {
+        if (!window.confirm((REMOTE.enabled ? 'การกู้คืนจะแทนที่ข้อมูลทั้งหมดในฐานข้อมูลกลาง (ทุกสาขา)' : 'การกู้คืนจะแทนที่ข้อมูลทั้งหมดในเครื่องนี้') + ' ควรส่งออกสำรองก่อน ดำเนินการต่อ?')) return;
+        await act('importJSON', text);
         if (!svc.getUser(user.user_id)) { localStorage.removeItem(CURRENT_USER_KEY); location.hash = '#/login'; return; }
         $err.innerHTML = '<div class="alert ok">นำเข้าสำเร็จ</div>';
       }, $err));
-      document.getElementById('imCsv').onchange = e => readFile(e.target, text => run(() => { const n = svc.importCSV(user, document.getElementById('imEnt').value, text); $err.innerHTML = '<div class="alert ok">นำเข้า ' + n + ' แถวสำเร็จ</div>'; }, $err));
+      document.getElementById('imCsv').onchange = e => readFile(e.target, text => run(async () => { const n = await act('importCSV', document.getElementById('imEnt').value, text); $err.innerHTML = '<div class="alert ok">นำเข้า ' + n + ' แถวสำเร็จ</div>'; }, $err));
     }
   }
 
   /* ---------- router ---------- */
-  function route() {
+  let routing = 0;
+  async function route() {
+    if (!store && !storageError) return; // boot() calls route() when ready
+    const my = ++routing;
     if (storageError) { $app.innerHTML = errorBox(new AppError('เปิดที่เก็บข้อมูลในเบราว์เซอร์ไม่ได้: ' + storageError.message)); return; }
     const [path, qs] = (location.hash || '#/stock').split('?');
     const params = new URLSearchParams(qs || '');
+    if (REMOTE.enabled) {
+      try { await refreshRemote(); } catch (e) { if (my === routing) $app.innerHTML = errorBox(e) + '<p><button onclick="location.reload()">ลองใหม่</button></p>'; return; }
+      if (my !== routing) return;
+    }
     const user = currentUser();
     if (!user || path === '#/login') { renderChrome(null); screenLogin(); return; }
     renderChrome(user);
@@ -1177,8 +1219,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     }
   }
   window.addEventListener('hashchange', route);
-  window.addEventListener('storage', e => { if (e.key === 'ps_stock_v1') { store.load(); route(); } });
-  route();
+  window.addEventListener('storage', e => { if (!REMOTE.enabled && e.key === 'ps_stock_v1') { store.load(); route(); } });
+  boot().then(route);
 })();
 </script>
 </body>

@@ -1,0 +1,9 @@
+{
+  "name": "psstock",
+  "private": true,
+  "version": "0.3.0",
+  "description": "PS Stock - stock management for Plush Studios",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node tests/core.test.js" },
+  "dependencies": { "@neondatabase/serverless": "^1.2.2" }
+}
