@@ -152,10 +152,36 @@ test('US-03 branch-to-branch, damage: sent and no stock change until confirm', (
   assert.equal(svc.qtyAt('DBF-CRM-36', 'LOC-B1'), 3);
 });
 
-test('return doc type is disabled pending Open Question 2', () => {
-  const { svc, B1 } = fresh();
-  assert.ok(!svc.allowedDocTypes(B1).includes('return'));
-  throwsMsg(() => svc.createDocument(B1, { doc_type: 'return', from_location_id: 'LOC-B1', to_location_id: 'LOC-WH', lines: [{ sku: 'DLF-BLK-37', qty_sent: 1, reason: 'x' }] }), /ยังไม่เปิดใช้/);
+test('return (OQ2): customer return into own branch, reason required, BO confirms', () => {
+  const { svc, B1, BO } = fresh();
+  assert.ok(svc.allowedDocTypes(B1).includes('return'));
+  const id = svc.createDocument(B1, { doc_type: 'return', to_location_id: 'LOC-B1', lines: [{ sku: 'DLF-BLK-37', qty_sent: 1 }] });
+  throwsMsg(() => svc.sendDocument(B1, id), /เหตุผล/);
+  svc.updateDraft(B1, id, { to_location_id: 'LOC-B1', lines: [{ sku: 'DLF-BLK-37', qty_sent: 1, reason: 'exchange size 37->38' }] });
+  svc.sendDocument(B1, id);
+  assert.equal(svc.needsReceive(svc.getDoc(id)), false);
+  assert.equal(svc.qtyAt('DLF-BLK-37', 'LOC-B1'), 0); // BR-01
+  svc.confirmDocument(BO, id, {});
+  assert.equal(svc.qtyAt('DLF-BLK-37', 'LOC-B1'), 1);
+  assert.equal(svc.qtyAt('DLF-BLK-37', 'LOC-WH'), 20); // no source location decremented
+});
+
+test('return to another branch needs that branch to receive first', () => {
+  const { svc, B1, B2, BO } = fresh();
+  const id = svc.createDocument(B1, { doc_type: 'return', to_location_id: 'LOC-B2', lines: [{ sku: 'DMT-BLK-OS', qty_sent: 1, reason: 'customer return' }] });
+  svc.sendDocument(B1, id);
+  assert.equal(svc.canConfirm(BO, svc.getDoc(id)), false);
+  throwsMsg(() => svc.receiveDocument(B1, id, { 'DMT-BLK-OS': 1 }), /BR-03/);
+  svc.receiveDocument(B2, id, { 'DMT-BLK-OS': 1 });
+  svc.confirmDocument(BO, id, {});
+  assert.equal(svc.qtyAt('DMT-BLK-OS', 'LOC-B2'), 1);
+  throwsMsg(() => svc.createDocument(B1, { doc_type: 'return', to_location_id: 'LOC-WH', lines: [{ sku: 'DMT-BLK-OS', qty_sent: 1, reason: 'x' }] }), /ที่เก็บ/);
+});
+
+test('OQ4: CSV sku without qr_code defaults qr_code to sku', () => {
+  const { svc, BO } = fresh();
+  svc.importCSV(BO, 'sku', 'sku,product_id,color,size\nDLF-GRN-40,P-001,Green,40\n');
+  assert.equal(svc.findByCode('DLF-GRN-40').qr_code, 'DLF-GRN-40');
 });
 
 test('Edge 3 duplicate SKU / QR rejects import; JSON round trip recomputes stock', () => {

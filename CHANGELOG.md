@@ -1,5 +1,21 @@
 # Changelog — PS Stock (`ps-stock`)
 
+## [0.2.0] — 2026-12-17 · Phase 1 decisions applied (awaiting review)
+### Changed (user answers to Open Questions)
+- OQ2 `return` enabled: customer return/exchange recorded by branch staff with a reason per line; stock goes into the creator's branch or another branch. If another branch, that branch must confirm receipt first; back office always confirms. No source location is decremented.
+- OQ4 `qr_code` = `sku`: lookup matches both; CSV import fills `qr_code` from `sku` when blank.
+- Count adjust confirmed as delta mode, with a second confirmation dialog showing each adjustment before it is applied.
+- Locations: Warehouse, Central World, Siam Center, Fashion Island (IDs unchanged: `LOC-WH`, `LOC-B1..B3`).
+- QR scanning: inlined jsQR 1.4.0 (Apache-2.0) as fallback when `BarcodeDetector` is missing, so iPhone Safari can scan. No external calls.
+- Hardware QR scanners at POS (keyboard input + Enter) supported in stock search, document lines and count screens.
+
+### Data model notes (PRD §11)
+- `return` uses `to_location_id` only (`from_location_id` = null, the customer is not a location). No new fields.
+
+### Still pending
+- Q5: master data editing via import only (no edit screens) — not yet answered.
+- Warehouse count by `warehouse_staff`; confirm blocked if stock would go negative.
+
 ## [0.1.0] — 2026-12-17 · Phase 1 (P0) draft, awaiting review
 ### Added
 - Single-file app `index.html` (HTML/CSS/JS, local-only, data in `localStorage` key `ps_stock_v1`).
@@ -22,7 +38,5 @@
 - Extra enums defined alongside PRD enums: `location_type`, `category`, `audit_action`.
 
 ### Pending decisions (not final)
-- `return` document disabled until Open Question 2 is answered.
-- Count adjust applies the delta (`qty_counted - qty_system`) — awaiting confirmation.
 - Warehouse count is done by `warehouse_staff` (PRD does not say who counts the warehouse).
 - Confirm is blocked if it would make any location negative.
