@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PS Stock · Plush Studios</title>
+<style>
+/* ===== Brand tokens: PLACEHOLDERS ONLY (PRD §15, Open Question 6). Replace when brand values are provided. ===== */
+:root {
+  --color-primary: #333333;      /* placeholder */
+  --color-accent: #777777;       /* placeholder */
+  --font-heading: system-ui, -apple-system, "Segoe UI", sans-serif; /* placeholder */
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;    /* placeholder */
+  /* Functional (non-brand) UI tokens */
+  --color-bg: #f6f6f6;
+  --color-surface: #ffffff;
+  --color-text: #1a1a1a;
+  --color-muted: #6b6b6b;
+  --color-border: #dddddd;
+  --color-danger: #b42318;
+  --color-warning: #b54708;
+  --color-warning-bg: #fff6e5;
+  --color-success: #067647;
+  --tap-size: 44px;              /* NFR-02 [ASSUMPTION] button size */
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: var(--font-body); background: var(--color-bg); color: var(--color-text); font-size: 16px; line-height: 1.45; padding-bottom: 76px; }
+h1, h2, h3 { font-family: var(--font-heading); margin: 0 0 8px; }
+h2 { font-size: 1.2rem; } h3 { font-size: 1rem; }
+header.top { position: sticky; top: 0; z-index: 10; background: var(--color-primary); color: #fff; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+header.top .wordmark { font-family: var(--font-heading); font-weight: 700; letter-spacing: .5px; }
+header.top .app { opacity: .8; font-size: .85rem; }
+header.top .who { margin-left: auto; text-align: right; font-size: .8rem; }
+header.top .who button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); min-height: 32px; padding: 2px 10px; border-radius: 8px; font-size: .8rem; cursor: pointer; }
+main { max-width: 1100px; margin: 0 auto; padding: 12px; }
+nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; background: var(--color-surface); border-top: 1px solid var(--color-border); display: flex; overflow-x: auto; }
+nav.tabs a { flex: 1 0 auto; min-width: 64px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: var(--color-muted); font-size: .75rem; padding: 4px 6px; }
+nav.tabs a.active { color: var(--color-primary); font-weight: 700; border-top: 3px solid var(--color-accent); }
+nav.tabs a .ico { font-size: 1.2rem; }
+@media (min-width: 900px) {
+  body { padding-bottom: 0; padding-left: 180px; }
+  nav.tabs { top: 0; bottom: 0; right: auto; width: 180px; flex-direction: column; border-top: 0; border-right: 1px solid var(--color-border); padding-top: 60px; }
+  nav.tabs a { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 8px; font-size: .95rem; padding: 0 16px; }
+  nav.tabs a.active { border-top: 0; border-left: 4px solid var(--color-accent); }
+  header.top { margin-left: -180px; padding-left: 194px; }
+}
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grow { flex: 1 1 160px; }
+button, .btn { min-height: var(--tap-size); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--color-primary); background: var(--color-surface); color: var(--color-primary); font-size: 1rem; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button.primary, .btn.primary { background: var(--color-primary); color: #fff; }
+button.danger { border-color: var(--color-danger); color: var(--color-danger); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input, select, textarea { min-height: var(--tap-size); padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; font-size: 1rem; font-family: inherit; width: 100%; background: #fff; }
+input[type=number] { width: 96px; }
+label.f { display: block; font-size: .85rem; color: var(--color-muted); margin: 8px 0 4px; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+th { font-size: .8rem; color: var(--color-muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+.muted { color: var(--color-muted); font-size: .85rem; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; border: 1px solid var(--color-border); background: #f0f0f0; white-space: nowrap; }
+.badge.sent, .badge.received { background: var(--color-warning-bg); border-color: var(--color-warning); color: var(--color-warning); }
+.badge.confirmed { background: #e7f6ee; border-color: var(--color-success); color: var(--color-success); }
+.badge.cancelled { background: #f2f2f2; color: var(--color-muted); text-decoration: line-through; }
+.badge.mismatch { background: #fdecea; border-color: var(--color-danger); color: var(--color-danger); font-weight: 700; }
+.badge.demo { background: #fff; border-style: dashed; }
+.alert { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: .92rem; }
+.alert.warn { background: var(--color-warning-bg); border: 1px solid var(--color-warning); color: #5a2a00; }
+.alert.error { background: #fdecea; border: 1px solid var(--color-danger); color: var(--color-danger); }
+.alert.ok { background: #e7f6ee; border: 1px solid var(--color-success); color: var(--color-success); }
+.empty { text-align: center; color: var(--color-muted); padding: 28px 10px; }
+.loc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.loc-cell { border: 1px solid var(--color-border); border-radius: 8px; padding: 6px; text-align: center; }
+.loc-cell .n { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.loc-cell .l { font-size: .72rem; color: var(--color-muted); }
+.loc-cell.mine { border-color: var(--color-accent); border-width: 2px; }
+.list-item { display: block; text-decoration: none; color: inherit; }
+.diff-pos { color: var(--color-success); font-weight: 700; }
+.diff-neg { color: var(--color-danger); font-weight: 700; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.modal { background: var(--color-surface); border-radius: var(--radius); padding: 14px; width: 100%; max-width: 480px; }
+.modal video { width: 100%; border-radius: 8px; background: #000; min-height: 200px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 60; background: #222; color: #fff; padding: 10px 16px; border-radius: 8px; max-width: 90vw; }
+.timeline { list-style: none; padding: 0; margin: 0; }
+.timeline li { border-left: 3px solid var(--color-border); padding: 4px 0 10px 12px; }
+.timeline li.warn { border-left-color: var(--color-warning); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div><div class="wordmark">Plush Studios</div><div class="app">PS Stock</div></div>
+  <div class="who" id="who"></div>
+</header>
+<main id="app"><div class="empty">กำลังโหลด…</div></main>
+<nav class="tabs" id="tabs"></nav>
+
+<!-- ======================================================================
+     CORE (no DOM access): enums, config, data-access module, business rules.
+     Kept in its own <script> so it can be unit-tested outside the browser.
+     ====================================================================== -->
+<script id="ps-core">
+(function (root) {
+  'use strict';
+
+  /* ---------- Enums: defined in ONE place (PRD §11, §14) ---------- */
+  const ENUMS = Object.freeze({
+    doc_type: Object.freeze({
+      RECEIVE: 'receive',
+      TRANSFER_WH_TO_BRANCH: 'transfer_wh_to_branch',
+      TRANSFER_BRANCH_TO_BRANCH: 'transfer_branch_to_branch',
+      RETURN: 'return',
+      DAMAGE: 'damage',
+      COUNT_ADJUST: 'count_adjust'
+    }),
+    status: Object.freeze({ DRAFT: 'draft', SENT: 'sent', RECEIVED: 'received', CONFIRMED: 'confirmed', CANCELLED: 'cancelled' }),
+    role: Object.freeze({ BRANCH_STAFF: 'branch_staff', WAREHOUSE_STAFF: 'warehouse_staff', BACK_OFFICE: 'back_office' }),
+    location_type: Object.freeze({ WAREHOUSE: 'warehouse', BRANCH: 'branch' }),
+    category: Object.freeze({ SHOES: 'shoes', BAG: 'bag' }),
+    audit_action: Object.freeze({
+      CREATED: 'created', UPDATED: 'updated', SENT: 'sent', RECEIVED: 'received',
+      CONFIRMED: 'confirmed', CANCELLED: 'cancelled', SELF_CONFIRM_WARNING: 'self_confirm_warning',
+      DATA_IMPORTED: 'data_imported', DATA_EXPORTED: 'data_exported', SEEDED: 'seeded'
+    })
+  });
+  const DT = ENUMS.doc_type, ST = ENUMS.status, RL = ENUMS.role, LT = ENUMS.location_type, AA = ENUMS.audit_action;
+
+  const LABELS = Object.freeze({
+    doc_type: {
+      receive: 'รับเข้าคลัง', transfer_wh_to_branch: 'โอน คลัง→สาขา', transfer_branch_to_branch: 'โอน สาขา→สาขา',
+      return: 'คืนสินค้า', damage: 'ของเสีย', count_adjust: 'นับสต็อก/ปรับยอด'
+    },
+    status: { draft: 'ร่าง', sent: 'ส่งแล้ว รอดำเนินการ', received: 'รับแล้ว รอคอนเฟิร์ม', confirmed: 'คอนเฟิร์มแล้ว', cancelled: 'ยกเลิก' },
+    role: { branch_staff: 'หน้าบ้าน (สาขา)', warehouse_staff: 'คลัง', back_office: 'หลังบ้าน' },
+    audit_action: {
+      created: 'สร้างเอกสาร', updated: 'แก้ไขร่าง', sent: 'ส่งเอกสาร', received: 'ยืนยันรับของ', confirmed: 'คอนเฟิร์ม',
+      cancelled: 'ยกเลิก', self_confirm_warning: '⚠ ผู้คอนเฟิร์มเป็นผู้สร้างเอกสาร', data_imported: 'นำเข้าข้อมูล',
+      data_exported: 'ส่งออกข้อมูล', seeded: 'สร้างข้อมูล DEMO'
+    },
+    category: { shoes: 'Shoes', bag: 'Bag' }
+  });
+
+  /* ---------- Config: decisions that are pending live here ---------- */
+  const CONFIG = Object.freeze({
+    schema_version: 1,
+    storage_key: 'ps_stock_v1',
+    // PENDING (asked user 2026-12-17): count adjust applies the DELTA (qty_counted - qty_system at count time).
+    count_apply_mode: 'delta',
+    // PENDING Open Question 2: meaning of "return". Disabled until answered.
+    return_enabled: false
+  });
+
+  /* ---------- Document rules per doc_type (PRD §3, §9, §10) ---------- */
+  // from/to: which location the doc moves stock out of / into.
+  // creator: who may create; location must match per BR-03.
+  // receive_step: needs destination branch to confirm receipt before back-office confirm.
+  const DOC_RULES = Object.freeze({
+    receive:                   { enabled: true,  creator_roles: [RL.WAREHOUSE_STAFF], from_type: null,      to_type: LT.WAREHOUSE, receive_step: false, line_reason_required: false },
+    transfer_wh_to_branch:     { enabled: true,  creator_roles: [RL.WAREHOUSE_STAFF], from_type: LT.WAREHOUSE, to_type: LT.BRANCH, receive_step: true,  line_reason_required: false },
+    transfer_branch_to_branch: { enabled: true,  creator_roles: [RL.BRANCH_STAFF],    from_type: LT.BRANCH,  to_type: LT.BRANCH,    receive_step: true,  line_reason_required: false },
+    return:                    { enabled: CONFIG.return_enabled, creator_roles: [RL.BRANCH_STAFF], from_type: LT.BRANCH, to_type: LT.WAREHOUSE, receive_step: false, line_reason_required: true },
+    damage:                    { enabled: true,  creator_roles: [RL.BRANCH_STAFF],    from_type: LT.BRANCH,  to_type: null,         receive_step: false, line_reason_required: true },
+    // Count location is stored in to_location_id. Warehouse count by warehouse_staff (see CHANGELOG note).
+    count_adjust:              { enabled: true,  creator_roles: [RL.BRANCH_STAFF, RL.WAREHOUSE_STAFF], from_type: null, to_type: 'any', receive_step: false, line_reason_required: false }
+  });
+
+  const ENTITIES = ['product', 'sku', 'location', 'user', 'stock_level', 'stock_document', 'stock_document_line', 'audit_log'];
+  const ENTITY_FIELDS = Object.freeze({
+    product: ['product_id', 'name', 'category'],
+    sku: ['sku', 'product_id', 'color', 'size', 'qr_code'],
+    location: ['location_id', 'name', 'type'],
+    user: ['user_id', 'name', 'role', 'location_id'],
+    stock_level: ['sku', 'location_id', 'qty'],
+    stock_document: ['doc_id', 'doc_type', 'status', 'from_location_id', 'to_location_id', 'created_by', 'created_at', 'mismatch_flag'],
+    stock_document_line: ['doc_id', 'sku', 'qty_sent', 'qty_received', 'qty_confirmed', 'reason', 'qty_system', 'qty_counted'],
+    audit_log: ['log_id', 'doc_id', 'action', 'performed_by', 'performed_at', 'note']
+  });
+  const MASTER_ENTITIES = ['product', 'sku', 'location', 'user'];
+  const PK = { product: 'product_id', sku: 'sku', location: 'location_id', user: 'user_id' };
+
+  class AppError extends Error { constructor(msg, details) { super(msg); this.details = details || null; } }
+
+  /* =====================================================================
+     DATA ACCESS MODULE — the ONLY code that touches storage.
+     Swap this for an API client when an approved backend exists (PRD §14).
+     ===================================================================== */
+  function createDataStore(storage, key) {
+    key = key || CONFIG.storage_key;
+    let db = null;
+    function empty() {
+      const d = { meta: { schema_version: CONFIG.schema_version, last_export_at: null, seq: 0 } };
+      ENTITIES.forEach(e => { d[e] = []; });
+      return d;
+    }
+    function load() {
+      const raw = storage.getItem(key);
+      db = raw ? JSON.parse(raw) : null;
+      return db !== null;
+    }
+    function persist() { storage.setItem(key, JSON.stringify(db)); }
+    function ensure() { if (!db) { db = empty(); } }
+    function clone(x) { return JSON.parse(JSON.stringify(x)); }
+    return {
+      load, persist,
+      isEmpty() { return !db; },
+      init() { db = empty(); persist(); },
+      all(entity) { ensure(); return clone(db[entity]); },
+      find(entity, pred) { ensure(); const r = db[entity].find(pred); return r ? clone(r) : null; },
+      filter(entity, pred) { ensure(); return clone(db[entity].filter(pred)); },
+      insert(entity, row) { ensure(); db[entity].push(clone(row)); },
+      update(entity, pred, patch) {
+        ensure();
+        if (entity === 'audit_log') throw new AppError('audit_log เขียนได้อย่างเดียว ห้ามแก้ไข');
+        let n = 0;
+        db[entity].forEach((r, i) => { if (pred(r)) { db[entity][i] = Object.assign({}, r, clone(patch)); n++; } });
+        return n;
+      },
+      replaceEntity(entity, rows) {
+        if (entity === 'audit_log') throw new AppError('audit_log ห้ามแทนที่');
+        ensure(); db[entity] = clone(rows);
+      },
+      nextSeq() { ensure(); db.meta.seq = (db.meta.seq || 0) + 1; return db.meta.seq; },
+      getMeta() { ensure(); return clone(db.meta); },
+      setMeta(patch) { ensure(); Object.assign(db.meta, patch); },
+      snapshot() { ensure(); return clone(db); },
+      replaceAll(data) { db = clone(data); persist(); }
+    };
+  }
+
+  /* =====================================================================
+     STOCK SERVICE — business rules BR-01..BR-09
+     ===================================================================== */
+  function createStockService(store, clock) {
+    clock = clock || (() => new Date());
+    const now = () => clock().toISOString();
+    const isInt = n => Number.isInteger(n);
+
+    function pad(n, w) { return String(n).padStart(w, '0'); }
+    function newId(prefix) {
+      const d = clock();
+      const ymd = d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2);
+      return prefix + '-' + ymd + '-' + pad(store.nextSeq(), 5);
+    }
+
+    function audit(doc_id, action, user, note) {
+      if (!user || !user.user_id) throw new AppError('BR-09: ต้องระบุผู้ทำรายการ');
+      store.insert('audit_log', { log_id: newId('LOG'), doc_id: doc_id || null, action, performed_by: user.user_id, performed_at: now(), note: note || '' });
+    }
+
+    /* ---------- reads ---------- */
+    const locations = () => store.all('location');
+    const getLocation = id => store.find('location', l => l.location_id === id);
+    const getUser = id => store.find('user', u => u.user_id === id);
+    const getDoc = id => store.find('stock_document', d => d.doc_id === id);
+    const getLines = id => store.filter('stock_document_line', l => l.doc_id === id);
+    const userName = id => { const u = getUser(id); return u ? u.name : id; };
+
+    function qtyAt(sku, location_id) {
+      const r = store.find('stock_level', s => s.sku === sku && s.location_id === location_id);
+      return r ? r.qty : 0;
+    }
+
+    function normalize(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+
+    // FR-01: by product name, SKU, color or QR. Returns products with their SKUs.
+    function search(query) {
+      const q = normalize(query);
+      const products = store.all('product');
+      const skus = store.all('sku');
+      const out = [];
+      products.forEach(p => {
+        const ps = skus.filter(s => s.product_id === p.product_id);
+        const nameHit = !q || normalize(p.name).includes(q);
+        const hitSkus = nameHit ? ps : ps.filter(s => normalize(s.sku).includes(q) || normalize(s.qr_code) === q || normalize(s.color).includes(q));
+        if (hitSkus.length) out.push({ product: p, skus: hitSkus });
+      });
+      return out;
+    }
+
+    // Exact lookup from a scanned/typed code: matches sku OR qr_code (Open Question 4 pending).
+    function findByCode(code) {
+      const c = normalize(code);
+      if (!c) return null;
+      return store.find('sku', s => normalize(s.sku) === c || (s.qr_code && normalize(s.qr_code) === c));
+    }
+
+    function stockBySku(sku) {
+      return locations().map(l => ({ location: l, qty: qtyAt(sku, l.location_id) }));
+    }
+
+    /* ---------- permissions (NFR-04: UI-side only in v1) ---------- */
+    function allowedDocTypes(user) {
+      return Object.keys(DOC_RULES).filter(t => DOC_RULES[t].enabled && DOC_RULES[t].creator_roles.includes(user.role));
+    }
+
+    function allowedCountLocations(user) {
+      if (user.role === RL.BRANCH_STAFF) return locations().filter(l => l.location_id === user.location_id); // BR-03
+      if (user.role === RL.WAREHOUSE_STAFF) return locations().filter(l => l.type === LT.WAREHOUSE);
+      return [];
+    }
+
+    function locationOptions(user, doc_type, side) {
+      const rule = DOC_RULES[doc_type];
+      const want = side === 'from' ? rule.from_type : rule.to_type;
+      if (!want) return [];
+      let list = locations();
+      if (want !== 'any') list = list.filter(l => l.type === want);
+      if (doc_type === DT.COUNT_ADJUST) return allowedCountLocations(user);
+      if (user.role === RL.BRANCH_STAFF && side === 'from') list = list.filter(l => l.location_id === user.location_id);
+      return list;
+    }
+
+    function canReceive(user, doc) {
+      return doc.status === ST.SENT && DOC_RULES[doc.doc_type].receive_step &&
+        user.role === RL.BRANCH_STAFF && user.location_id === doc.to_location_id; // BR-03
+    }
+    function canConfirm(user, doc) {
+      if (user.role !== RL.BACK_OFFICE) return false; // BR-04
+      const rule = DOC_RULES[doc.doc_type];
+      return rule.receive_step ? doc.status === ST.RECEIVED : doc.status === ST.SENT;
+    }
+    function canCancel(user, doc) {
+      if (doc.status === ST.CONFIRMED || doc.status === ST.CANCELLED) return false;
+      if (user.role === RL.BACK_OFFICE) return true;
+      return doc.status === ST.DRAFT && doc.created_by === user.user_id;
+    }
+    function canEditDraft(user, doc) { return doc.status === ST.DRAFT && doc.created_by === user.user_id; }
+
+    /* ---------- validation ---------- */
+    function cleanLines(doc_type, lines) {
+      const bySku = new Map();
+      (lines || []).forEach(l => {
+        const s = store.find('sku', x => x.sku === l.sku);
+        if (!s) throw new AppError('ไม่พบสินค้า SKU ' + l.sku);
+        if (bySku.has(l.sku)) throw new AppError('SKU ซ้ำในเอกสาร: ' + l.sku);
+        bySku.set(l.sku, l);
+      });
+      if (!bySku.size) throw new AppError('ยังไม่มีรายการสินค้าในเอกสาร');
+      return [...bySku.values()].map(l => {
+        if (doc_type === DT.COUNT_ADJUST) {
+          const qc = Number(l.qty_counted);
+          if (!isInt(qc) || qc < 0) throw new AppError('ยอดนับต้องเป็นจำนวนเต็มตั้งแต่ 0: ' + l.sku);
+          return { sku: l.sku, qty_counted: qc, reason: (l.reason || '').trim() };
+        }
+        const q = Number(l.qty_sent);
+        if (!isInt(q) || q <= 0) throw new AppError('จำนวนต้องเป็นจำนวนเต็มมากกว่า 0: ' + l.sku);
+        return { sku: l.sku, qty_sent: q, reason: (l.reason || '').trim() };
+      });
+    }
+
+    function validateLocations(user, doc_type, from_id, to_id) {
+      const rule = DOC_RULES[doc_type];
+      const check = (side, id) => {
+        const want = side === 'from' ? rule.from_type : rule.to_type;
+        if (!want) { if (id) throw new AppError('เอกสารประเภทนี้ไม่มีที่เก็บ' + (side === 'from' ? 'ต้นทาง' : 'ปลายทาง')); return; }
+        const opts = locationOptions(user, doc_type, side);
+        if (!opts.some(l => l.location_id === id)) throw new AppError('ไม่มีสิทธิ์หรือเลือกที่เก็บ' + (side === 'from' ? 'ต้นทาง' : 'ปลายทาง') + 'ไม่ถูกต้อง');
+      };
+      check('from', from_id); check('to', to_id);
+      if (from_id && to_id && from_id === to_id) throw new AppError('ต้นทางและปลายทางต้องไม่ใช่ที่เดียวกัน');
+    }
+
+    /* ---------- commands ---------- */
+    function createDocument(user, input) {
+      const rule = DOC_RULES[input.doc_type];
+      if (!rule || !rule.enabled) throw new AppError('ยังไม่เปิดใช้เอกสารประเภทนี้');
+      if (!rule.creator_roles.includes(user.role)) throw new AppError('บทบาทนี้สร้างเอกสารประเภทนี้ไม่ได้');
+      const from_id = rule.from_type ? input.from_location_id : null;
+      const to_id = rule.to_type ? input.to_location_id : null;
+      validateLocations(user, input.doc_type, from_id, to_id);
+      const lines = cleanLines(input.doc_type, input.lines);
+      const doc = {
+        doc_id: newId('DOC'), doc_type: input.doc_type, status: ST.DRAFT,
+        from_location_id: from_id, to_location_id: to_id,
+        created_by: user.user_id, created_at: now(), mismatch_flag: false
+      };
+      store.insert('stock_document', doc);
+      writeLines(doc, lines);
+      audit(doc.doc_id, AA.CREATED, user, input.note || '');
+      store.persist();
+      return doc.doc_id;
+    }
+
+    function writeLines(doc, lines) {
+      // Lines are only rewritten while the document is a draft.
+      store.replaceEntity('stock_document_line', store.all('stock_document_line').filter(l => l.doc_id !== doc.doc_id));
+      lines.forEach(l => {
+        const base = { doc_id: doc.doc_id, sku: l.sku, qty_sent: null, qty_received: null, qty_confirmed: null, reason: l.reason || '', qty_system: null, qty_counted: null };
+        if (doc.doc_type === DT.COUNT_ADJUST) { base.qty_counted = l.qty_counted; }
+        else { base.qty_sent = l.qty_sent; }
+        store.insert('stock_document_line', base);
+      });
+    }
+
+    function updateDraft(user, doc_id, input) {
+      const doc = getDoc(doc_id);
+      if (!doc) throw new AppError('ไม่พบเอกสาร');
+      if (!canEditDraft(user, doc)) throw new AppError('แก้ไขได้เฉพาะร่างของตัวเอง');
+      const rule = DOC_RULES[doc.doc_type];
+      const from_id = rule.from_type ? input.from_location_id : null;
+      const to_id = rule.to_type ? input.to_location_id : null;
+      validateLocations(user, doc.doc_type, from_id, to_id);
+      const lines = cleanLines(doc.doc_type, input.lines);
+      store.update('stock_document', d => d.doc_id === doc_id, { from_location_id: from_id, to_location_id: to_id });
+      writeLines(Object.assign({}, doc, { from_location_id: from_id, to_location_id: to_id }), lines);
+      audit(doc_id, AA.UPDATED, user, input.note || '');
+      store.persist();
+    }
+
+    function sendDocument(user, doc_id, note) {
+      const doc = getDoc(doc_id);
+      if (!doc) throw new AppError('ไม่พบเอกสาร');
+      if (doc.status !== ST.DRAFT) throw new AppError('ส่งได้เฉพาะเอกสารร่าง');
+      if (doc.created_by !== user.user_id) throw new AppError('ส่งได้เฉพาะผู้สร้างเอกสาร');
+      const rule = DOC_RULES[doc.doc_type];
+      const lines = getLines(doc_id);
+      const errors = [];
+      if (doc.doc_type === DT.COUNT_ADJUST) {
+        // Snapshot system qty at send time; BR-06 reason required on every differing line.
+        lines.forEach(l => {
+          const sys = qtyAt(l.sku, doc.to_location_id);
+          store.update('stock_document_line', x => x.doc_id === doc_id && x.sku === l.sku, { qty_system: sys });
+          if (sys !== l.qty_counted && !l.reason) errors.push(l.sku + ': ยอดนับ ' + l.qty_counted + ' ≠ ยอดระบบ ' + sys + ' ต้องใส่เหตุผล (BR-06)');
+        });
+      } else {
+        lines.forEach(l => {
+          if (rule.line_reason_required && !l.reason) errors.push(l.sku + ': ต้องใส่เหตุผล');
+          if (rule.from_type) {
+            const avail = qtyAt(l.sku, doc.from_location_id);
+            if (l.qty_sent > avail) errors.push(l.sku + ': ส่ง ' + l.qty_sent + ' เกินยอดคงเหลือ ' + avail + ' (BR-07)');
+          }
+        });
+      }
+      if (errors.length) { store.load(); throw new AppError('ส่งไม่ได้', errors); }
+      store.update('stock_document', d => d.doc_id === doc_id, { status: ST.SENT });
+      audit(doc_id, AA.SENT, user, note || '');
+      store.persist();
+    }
+
+    // receivedQty: { [sku]: number }
+    function receiveDocument(user, doc_id, receivedQty, note) {
+      const doc = getDoc(doc_id);
+      if (!doc) throw new AppError('ไม่พบเอกสาร');
+      if (!canReceive(user, doc)) throw new AppError('ยืนยันรับได้เฉพาะพนักงานของสาขาปลายทาง เมื่อเอกสารอยู่สถานะส่งแล้ว (BR-03)');
+      const lines = getLines(doc_id);
+      let mismatch = false;
+      lines.forEach(l => {
+        const q = Number(receivedQty[l.sku]);
+        if (!isInt(q) || q < 0) throw new AppError('จำนวนรับต้องเป็นจำนวนเต็มตั้งแต่ 0: ' + l.sku);
+        if (q !== l.qty_sent) mismatch = true; // BR-02
+      });
+      lines.forEach(l => store.update('stock_document_line', x => x.doc_id === doc_id && x.sku === l.sku, { qty_received: Number(receivedQty[l.sku]) }));
+      store.update('stock_document', d => d.doc_id === doc_id, { status: ST.RECEIVED, mismatch_flag: mismatch });
+      audit(doc_id, AA.RECEIVED, user, (mismatch ? '[mismatch] ' : '') + (note || ''));
+      store.persist();
+      return mismatch;
+    }
+
+    // Expected qty that back office starts from when confirming.
+    function expectedQty(doc, line) {
+      if (doc.doc_type === DT.COUNT_ADJUST) return line.qty_counted;
+      return DOC_RULES[doc.doc_type].receive_step ? line.qty_received : line.qty_sent;
+    }
+
+    // Stock effect of one confirmed line: list of [location_id, delta].
+    function lineEffect(doc, line) {
+      const q = line.qty_confirmed;
+      switch (doc.doc_type) {
+        case DT.COUNT_ADJUST:
+          // CONFIG.count_apply_mode === 'delta' (pending decision)
+          return [[doc.to_location_id, line.qty_confirmed - line.qty_system]];
+        default: {
+          const out = [];
+          if (doc.from_location_id) out.push([doc.from_location_id, -q]);
+          if (doc.to_location_id) out.push([doc.to_location_id, q]);
+          return out;
+        }
+      }
+    }
+
+    // input: { lines: { [sku]: { qty_confirmed, reason } }, note }
+    function confirmDocument(user, doc_id, input) {
+      input = input || {};
+      const doc = getDoc(doc_id);
+      if (!doc) throw new AppError('ไม่พบเอกสาร');
+      if (!canConfirm(user, doc)) throw new AppError(user.role !== RL.BACK_OFFICE ? 'เฉพาะหลังบ้านเท่านั้นที่คอนเฟิร์มได้ (BR-04)' : 'เอกสารยังไม่อยู่ในสถานะที่คอนเฟิร์มได้');
+      const lines = getLines(doc_id);
+      const inLines = input.lines || {};
+      const errors = [];
+      const final = lines.map(l => {
+        const given = inLines[l.sku] || {};
+        const exp = expectedQty(doc, l);
+        const qc = given.qty_confirmed === undefined || given.qty_confirmed === '' ? exp : Number(given.qty_confirmed);
+        const reason = (given.reason !== undefined ? String(given.reason) : (l.reason || '')).trim();
+        if (!isInt(qc) || qc < 0) errors.push(l.sku + ': จำนวนคอนเฟิร์มไม่ถูกต้อง');
+        const lineMismatch = DOC_RULES[doc.doc_type].receive_step && l.qty_received !== l.qty_sent;
+        if ((lineMismatch || qc !== exp) && !reason) errors.push(l.sku + ': ต้องใส่เหตุผลก่อนคอนเฟิร์ม (BR-02)');
+        return Object.assign({}, l, { qty_confirmed: qc, reason });
+      });
+      if (errors.length) throw new AppError('คอนเฟิร์มไม่ได้', errors);
+      // Guard: confirmed movements must not drive any location negative.
+      const deltas = new Map();
+      final.forEach(l => lineEffect(doc, l).forEach(([loc, d]) => {
+        const k = l.sku + '|' + loc; deltas.set(k, (deltas.get(k) || 0) + d);
+      }));
+      deltas.forEach((d, k) => {
+        const [sku, loc] = k.split('|');
+        if (qtyAt(sku, loc) + d < 0) errors.push(sku + ': ยอดที่ ' + (getLocation(loc) || {}).name + ' จะติดลบ (' + qtyAt(sku, loc) + ' → ' + (qtyAt(sku, loc) + d) + ')');
+      });
+      if (errors.length) throw new AppError('คอนเฟิร์มไม่ได้', errors);
+
+      final.forEach(l => store.update('stock_document_line', x => x.doc_id === doc_id && x.sku === l.sku, { qty_confirmed: l.qty_confirmed, reason: l.reason }));
+      store.update('stock_document', d => d.doc_id === doc_id, { status: ST.CONFIRMED });
+      if (doc.created_by === user.user_id) audit(doc_id, AA.SELF_CONFIRM_WARNING, user, 'BR-05'); // warn, do not block
+      audit(doc_id, AA.CONFIRMED, user, input.note || '');
+      recomputeStockLevels();
+      store.persist();
+    }
+
+    function cancelDocument(user, doc_id, reason) {
+      const doc = getDoc(doc_id);
+      if (!doc) throw new AppError('ไม่พบเอกสาร');
+      if (!canCancel(user, doc)) throw new AppError('ไม่มีสิทธิ์ยกเลิกเอกสารนี้');
+      if (!reason || !String(reason).trim()) throw new AppError('ต้องใส่เหตุผลการยกเลิก');
+      store.update('stock_document', d => d.doc_id === doc_id, { status: ST.CANCELLED });
+      audit(doc_id, AA.CANCELLED, user, String(reason).trim());
+      store.persist();
+    }
+
+    // stock_level is derived ONLY from confirmed documents (PRD §11, BR-01).
+    function computeStockLevels(docs, lines) {
+      const byDoc = new Map(docs.filter(d => d.status === ST.CONFIRMED).map(d => [d.doc_id, d]));
+      const acc = new Map();
+      lines.forEach(l => {
+        const d = byDoc.get(l.doc_id); if (!d) return;
+        lineEffect(d, l).forEach(([loc, delta]) => { const k = l.sku + '|' + loc; acc.set(k, (acc.get(k) || 0) + delta); });
+      });
+      return [...acc.entries()].map(([k, qty]) => { const [sku, location_id] = k.split('|'); return { sku, location_id, qty }; });
+    }
+    function recomputeStockLevels() {
+      store.replaceEntity('stock_level', computeStockLevels(store.all('stock_document'), store.all('stock_document_line')));
+    }
+
+    function pendingDocsForLocation(location_id) {
+      return store.filter('stock_document', d => (d.status === ST.SENT || d.status === ST.RECEIVED || d.status === ST.DRAFT) && d.doc_type !== DT.COUNT_ADJUST &&
+        (d.from_location_id === location_id || d.to_location_id === location_id));
+    }
+
+    function auditFor(doc_id) { return store.filter('audit_log', a => a.doc_id === doc_id).sort((a, b) => a.performed_at.localeCompare(b.performed_at) || a.log_id.localeCompare(b.log_id)); }
+
+    /* ---------- import / export (FR-08) ---------- */
+    function exportJSON(user) {
+      audit(null, AA.DATA_EXPORTED, user, 'json');
+      store.setMeta({ last_export_at: now() });
+      store.persist();
+      const snap = store.snapshot();
+      return JSON.stringify(Object.assign({ app: 'ps-stock', exported_at: now() }, snap), null, 2);
+    }
+
+    function findDuplicates(rows, field) {
+      const seen = new Map(), dups = new Set();
+      rows.forEach(r => { const v = r[field]; if (v === null || v === undefined || v === '') return; const k = normalize(v); if (seen.has(k)) dups.add(v); seen.set(k, true); });
+      return [...dups];
+    }
+
+    // Edge case 3: duplicate SKU or QR rejects the import.
+    function validateMaster(data) {
+      const errs = [];
+      const d1 = findDuplicates(data.sku || [], 'sku'); if (d1.length) errs.push('SKU ซ้ำ: ' + d1.join(', '));
+      const d2 = findDuplicates(data.sku || [], 'qr_code'); if (d2.length) errs.push('QR ซ้ำ: ' + d2.join(', '));
+      const all = (data.sku || []).map(s => [s.sku, s.qr_code]).flat().filter(Boolean);
+      const cross = (data.sku || []).filter(s => s.qr_code && (data.sku || []).some(o => o !== s && normalize(o.sku) === normalize(s.qr_code)));
+      if (cross.length) errs.push('QR ชนกับ SKU ตัวอื่น: ' + cross.map(s => s.qr_code).join(', '));
+      void all;
+      ['product', 'location', 'user'].forEach(e => { const d = findDuplicates(data[e] || [], PK[e]); if (d.length) errs.push(e + ' ID ซ้ำ: ' + d.join(', ')); });
+      const pids = new Set((data.product || []).map(p => p.product_id));
+      (data.sku || []).forEach(s => { if (!pids.has(s.product_id)) errs.push('SKU ' + s.sku + ' อ้างถึง product_id ที่ไม่มี: ' + s.product_id); });
+      (data.product || []).forEach(p => { if (!Object.values(ENUMS.category).includes(p.category)) errs.push('product ' + p.product_id + ' category ไม่ถูกต้อง: ' + p.category); });
+      (data.location || []).forEach(l => { if (!Object.values(LT).includes(l.type)) errs.push('location ' + l.location_id + ' type ไม่ถูกต้อง: ' + l.type); });
+      const lids = new Set((data.location || []).map(l => l.location_id));
+      (data.user || []).forEach(u => {
+        if (!Object.values(RL).includes(u.role)) errs.push('user ' + u.user_id + ' role ไม่ถูกต้อง: ' + u.role);
+        if (u.role === RL.BRANCH_STAFF && !lids.has(u.location_id)) errs.push('user ' + u.user_id + ' ต้องมี location_id ของสาขา');
+      });
+      return errs;
+    }
+
+    function importJSON(user, text) {
+      if (user.role !== RL.BACK_OFFICE) throw new AppError('เฉพาะหลังบ้านนำเข้าข้อมูลได้');
+      let data;
+      try { data = JSON.parse(text); } catch (e) { throw new AppError('ไฟล์ JSON ไม่ถูกต้อง'); }
+      const missing = ENTITIES.filter(e => !Array.isArray(data[e]));
+      if (missing.length) throw new AppError('ไฟล์ขาดข้อมูล: ' + missing.join(', '));
+      if (!data.meta || data.meta.schema_version !== CONFIG.schema_version) throw new AppError('schema_version ไม่ตรง (ต้องเป็น ' + CONFIG.schema_version + ')');
+      const errs = validateMaster(data);
+      if (errs.length) throw new AppError('นำเข้าไม่ได้', errs);
+      const clean = { meta: data.meta };
+      ENTITIES.forEach(e => { clean[e] = data[e]; });
+      // Never trust imported stock_level: recompute from confirmed documents.
+      clean.stock_level = computeStockLevels(clean.stock_document, clean.stock_document_line);
+      store.replaceAll(clean);
+      audit(null, AA.DATA_IMPORTED, user, 'json (replace all)');
+      store.persist();
+    }
+
+    // CSV
+    function toCSV(entity) {
+      const fields = ENTITY_FIELDS[entity];
+      const esc = v => { if (v === null || v === undefined) return ''; const s = String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+      return [fields.join(',')].concat(store.all(entity).map(r => fields.map(f => esc(r[f])).join(','))).join('\r\n');
+    }
+    function parseCSV(text) {
+      const rows = []; let row = [], cur = '', q = false;
+      text = String(text).replace(/^\uFEFF/, '');
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === ',') { row.push(cur); cur = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+        else cur += c;
+      }
+      if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(r => r.some(x => x !== ''));
+    }
+    function exportCSV(user, entity) {
+      if (!ENTITY_FIELDS[entity]) throw new AppError('ไม่รู้จัก entity ' + entity);
+      audit(null, AA.DATA_EXPORTED, user, 'csv:' + entity);
+      store.setMeta({ last_export_at: now() });
+      store.persist();
+      return '\uFEFF' + toCSV(entity);
+    }
+    // Master data only (product, sku, location, user): upsert by primary key. Documents/logs come via JSON only.
+    function importCSV(user, entity, text) {
+      if (user.role !== RL.BACK_OFFICE) throw new AppError('เฉพาะหลังบ้านนำเข้าข้อมูลได้');
+      if (!MASTER_ENTITIES.includes(entity)) throw new AppError('CSV นำเข้าได้เฉพาะ ' + MASTER_ENTITIES.join(', '));
+      const rows = parseCSV(text);
+      if (rows.length < 2) throw new AppError('ไฟล์ CSV ไม่มีข้อมูล');
+      const header = rows[0].map(h => h.trim());
+      const need = ENTITY_FIELDS[entity].filter(f => !(entity === 'user' && f === 'location_id') && !(entity === 'sku' && f === 'qr_code'));
+      const miss = need.filter(f => !header.includes(f));
+      if (miss.length) throw new AppError('CSV ขาดคอลัมน์: ' + miss.join(', '));
+      const incoming = rows.slice(1).map(r => { const o = {}; ENTITY_FIELDS[entity].forEach(f => { const i = header.indexOf(f); o[f] = i >= 0 ? (r[i] || '').trim() : ''; }); if (o.location_id === '') o.location_id = null; if (o.qr_code === '') o.qr_code = null; return o; });
+      const dupIn = findDuplicates(incoming, PK[entity]);
+      if (dupIn.length) throw new AppError('นำเข้าไม่ได้', [PK[entity] + ' ซ้ำในไฟล์: ' + dupIn.join(', ')]);
+      const merged = store.all(entity).filter(r => !incoming.some(i => i[PK[entity]] === r[PK[entity]])).concat(incoming);
+      const probe = {}; MASTER_ENTITIES.forEach(e => { probe[e] = e === entity ? merged : store.all(e); });
+      const errs = validateMaster(probe);
+      if (errs.length) throw new AppError('นำเข้าไม่ได้', errs);
+      store.replaceEntity(entity, merged);
+      audit(null, AA.DATA_IMPORTED, user, 'csv:' + entity + ' (' + incoming.length + ' rows upsert)');
+      store.persist();
+      return incoming.length;
+    }
+
+    return {
+      locations, getLocation, getUser, getDoc, getLines, userName, qtyAt, search, findByCode, stockBySku,
+      allowedDocTypes, allowedCountLocations, locationOptions, canReceive, canConfirm, canCancel, canEditDraft, expectedQty,
+      createDocument, updateDraft, sendDocument, receiveDocument, confirmDocument, cancelDocument,
+      computeStockLevels, recomputeStockLevels, pendingDocsForLocation, auditFor,
+      exportJSON, importJSON, exportCSV, importCSV, parseCSV, validateMaster, audit, newId
+    };
+  }
+
+  /* ---------- DEMO seed (clearly labelled; replace by importing real data) ---------- */
+  function seedDemo(store, svc) {
+    store.init();
+    [
+      { location_id: 'LOC-WH', name: 'Main Warehouse (DEMO)', type: LT.WAREHOUSE },
+      { location_id: 'LOC-B1', name: 'Branch 1 (DEMO)', type: LT.BRANCH },
+      { location_id: 'LOC-B2', name: 'Branch 2 (DEMO)', type: LT.BRANCH },
+      { location_id: 'LOC-B3', name: 'Branch 3 (DEMO)', type: LT.BRANCH }
+    ].forEach(r => store.insert('location', r));
+    [
+      { user_id: 'U-B1A', name: 'DEMO Staff B1-A', role: RL.BRANCH_STAFF, location_id: 'LOC-B1' },
+      { user_id: 'U-B1B', name: 'DEMO Staff B1-B', role: RL.BRANCH_STAFF, location_id: 'LOC-B1' },
+      { user_id: 'U-B2A', name: 'DEMO Staff B2-A', role: RL.BRANCH_STAFF, location_id: 'LOC-B2' },
+      { user_id: 'U-B2B', name: 'DEMO Staff B2-B', role: RL.BRANCH_STAFF, location_id: 'LOC-B2' },
+      { user_id: 'U-B3A', name: 'DEMO Staff B3-A', role: RL.BRANCH_STAFF, location_id: 'LOC-B3' },
+      { user_id: 'U-B3B', name: 'DEMO Staff B3-B', role: RL.BRANCH_STAFF, location_id: 'LOC-B3' },
+      { user_id: 'U-WH1', name: 'DEMO Warehouse 1', role: RL.WAREHOUSE_STAFF, location_id: 'LOC-WH' },
+      { user_id: 'U-WH2', name: 'DEMO Warehouse 2', role: RL.WAREHOUSE_STAFF, location_id: 'LOC-WH' },
+      { user_id: 'U-BO1', name: 'DEMO Back Office 1', role: RL.BACK_OFFICE, location_id: null },
+      { user_id: 'U-BO2', name: 'DEMO Back Office 2', role: RL.BACK_OFFICE, location_id: null }
+    ].forEach(r => store.insert('user', r));
+    [
+      { product_id: 'P-001', name: 'DEMO Classic Loafer', category: 'shoes' },
+      { product_id: 'P-002', name: 'DEMO Ballet Flat', category: 'shoes' },
+      { product_id: 'P-003', name: 'DEMO Mini Tote', category: 'bag' }
+    ].forEach(r => store.insert('product', r));
+    [
+      { sku: 'DLF-BLK-37', product_id: 'P-001', color: 'Black', size: '37', qr_code: 'DLF-BLK-37' },
+      { sku: 'DLF-BLK-38', product_id: 'P-001', color: 'Black', size: '38', qr_code: 'DLF-BLK-38' },
+      { sku: 'DLF-TAN-37', product_id: 'P-001', color: 'Tan', size: '37', qr_code: 'DLF-TAN-37' },
+      { sku: 'DBF-CRM-36', product_id: 'P-002', color: 'Cream', size: '36', qr_code: 'DBF-CRM-36' },
+      { sku: 'DBF-CRM-37', product_id: 'P-002', color: 'Cream', size: '37', qr_code: 'DBF-CRM-37' },
+      { sku: 'DMT-BLK-OS', product_id: 'P-003', color: 'Black', size: 'One Size', qr_code: 'DMT-BLK-OS' }
+    ].forEach(r => store.insert('sku', r));
+    const wh = store.find('user', u => u.user_id === 'U-WH1');
+    const bo = store.find('user', u => u.user_id === 'U-BO1');
+    svc.audit(null, AA.SEEDED, bo, 'DEMO master data');
+    const id = svc.createDocument(wh, { doc_type: DT.RECEIVE, to_location_id: 'LOC-WH', lines: [
+      { sku: 'DLF-BLK-37', qty_sent: 20 }, { sku: 'DLF-BLK-38', qty_sent: 20 }, { sku: 'DLF-TAN-37', qty_sent: 12 },
+      { sku: 'DBF-CRM-36', qty_sent: 15 }, { sku: 'DBF-CRM-37', qty_sent: 15 }, { sku: 'DMT-BLK-OS', qty_sent: 8 }
+    ], note: 'DEMO opening receive' });
+    svc.sendDocument(wh, id);
+    svc.confirmDocument(bo, id, { note: 'DEMO' });
+    store.persist();
+  }
+
+  root.PSCore = { ENUMS, LABELS, CONFIG, DOC_RULES, ENTITIES, ENTITY_FIELDS, MASTER_ENTITIES, AppError, createDataStore, createStockService, seedDemo };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<!-- ======================================================================
+     UI (DOM only; talks to the core service, never to storage directly)
+     ====================================================================== -->
+<script id="ps-ui">
+(function () {
+  'use strict';
+  const { ENUMS, LABELS, DOC_RULES, ENTITY_FIELDS, MASTER_ENTITIES, AppError, createDataStore, createStockService, seedDemo } = window.PSCore;
+  const DT = ENUMS.doc_type, ST = ENUMS.status, RL = ENUMS.role;
+  const CURRENT_USER_KEY = 'ps_stock_current_user';
+
+  let store, svc, storageError = null;
+  try {
+    store = createDataStore(window.localStorage);
+    svc = createStockService(store);
+    if (!store.load()) seedDemo(store, svc);
+  } catch (e) { storageError = e; }
+
+  const $app = document.getElementById('app');
+  const $tabs = document.getElementById('tabs');
+  const $who = document.getElementById('who');
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTime = iso => { if (!iso) return '-'; const d = new Date(iso); return d.toLocaleString('th-TH', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+  const locName = id => { const l = id && svc.getLocation(id); return l ? l.name : '-'; };
+  const statusBadge = d => '<span class="badge ' + esc(d.status) + '">' + esc(LABELS.status[d.status]) + '</span>' + (d.mismatch_flag ? ' <span class="badge mismatch">mismatch</span>' : '');
+
+  function currentUser() { const id = localStorage.getItem(CURRENT_USER_KEY); return id ? svc.getUser(id) : null; }
+  function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+  function errorBox(e) {
+    const details = e && e.details ? '<ul>' + e.details.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '';
+    return '<div class="alert error"><b>' + esc(e.message || String(e)) + '</b>' + details + '</div>';
+  }
+  function run(fn, $err) {
+    try { return fn(); } catch (e) {
+      if (!(e instanceof AppError)) console.error(e);
+      if ($err) { $err.innerHTML = errorBox(e); $err.scrollIntoView({ block: 'nearest' }); } else toast(e.message);
+      return undefined;
+    }
+  }
+  function download(name, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function stamp() { return new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''); }
+
+  /* ---------- QR scanner (FR-01, NFR-08, edge case 8) ---------- */
+  function openScanner(onCode) {
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal"><h3>สแกน QR</h3><div id="scanArea"></div>' +
+      '<label class="f">หรือพิมพ์รหัส SKU / QR</label><div class="row"><input id="scanManual" class="grow" autocomplete="off"><button class="primary" id="scanOk">ค้นหา</button></div>' +
+      '<div class="row" style="margin-top:10px;justify-content:flex-end"><button id="scanClose">ปิด</button></div></div>';
+    document.body.appendChild(bg);
+    let stream = null, stopped = false;
+    const close = () => { stopped = true; if (stream) stream.getTracks().forEach(t => t.stop()); bg.remove(); };
+    const done = code => { close(); onCode(String(code).trim()); };
+    bg.querySelector('#scanClose').onclick = close;
+    bg.querySelector('#scanOk').onclick = () => { const v = bg.querySelector('#scanManual').value; if (v.trim()) done(v); };
+    bg.querySelector('#scanManual').addEventListener('keydown', e => { if (e.key === 'Enter') bg.querySelector('#scanOk').click(); });
+    const area = bg.querySelector('#scanArea');
+    const fallback = why => { area.innerHTML = '<div class="alert warn">เปิดกล้องสแกนไม่ได้: ' + esc(why) + '<br>พิมพ์รหัสแทนได้ด้านล่าง</div>'; bg.querySelector('#scanManual').focus(); };
+    if (!('BarcodeDetector' in window)) return fallback('เบราว์เซอร์นี้ไม่รองรับการสแกนในตัว (เช่น iPhone Safari)');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fallback('ต้องเปิดผ่าน localhost หรือ HTTPS');
+    area.innerHTML = '<video playsinline muted></video><div class="muted">เล็งกล้องไปที่ QR</div>';
+    const video = area.querySelector('video');
+    let detector;
+    try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { return fallback('ไม่รองรับ QR'); }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(s => {
+      stream = s; if (stopped) { close(); return; }
+      video.srcObject = s; return video.play().then(() => {
+        const tick = () => {
+          if (stopped) return;
+          detector.detect(video).then(codes => { if (codes && codes.length) done(codes[0].rawValue); else requestAnimationFrame(tick); }).catch(() => requestAnimationFrame(tick));
+        };
+        tick();
+      });
+    }).catch(e => fallback(e && e.name === 'NotAllowedError' ? 'ไม่ได้รับอนุญาตให้ใช้กล้อง' : 'เปิดกล้องไม่สำเร็จ'));
+  }
+
+  /* ---------- layout ---------- */
+  const TABS = [
+    { hash: '#/stock', ico: '🔎', label: 'สต็อก' },
+    { hash: '#/docs', ico: '📄', label: 'เอกสาร' },
+    { hash: '#/count', ico: '🧮', label: 'นับสต็อก', roles: [RL.BRANCH_STAFF, RL.WAREHOUSE_STAFF] },
+    { hash: '#/confirm', ico: '✅', label: 'คอนเฟิร์ม', roles: [RL.BACK_OFFICE] },
+    { hash: '#/audit', ico: '🕘', label: 'Audit log' },
+    { hash: '#/data', ico: '💾', label: 'ข้อมูล' }
+  ];
+  function renderChrome(user) {
+    if (!user) { $who.innerHTML = ''; $tabs.innerHTML = ''; return; }
+    $who.innerHTML = '<div>' + esc(user.name) + '</div><div>' + esc(LABELS.role[user.role]) + (user.location_id ? ' · ' + esc(locName(user.location_id)) : '') + '</div><button id="switchUser">เปลี่ยนผู้ใช้</button>';
+    document.getElementById('switchUser').onclick = () => { localStorage.removeItem(CURRENT_USER_KEY); location.hash = '#/login'; };
+    const h = location.hash.split('/').slice(0, 2).join('/');
+    $tabs.innerHTML = TABS.filter(t => !t.roles || t.roles.includes(user.role))
+      .map(t => '<a href="' + t.hash + '" class="' + (h === t.hash || (t.hash === '#/docs' && h === '#/doc') ? 'active' : '') + '"><span class="ico">' + t.ico + '</span>' + t.label + '</a>').join('');
+  }
+
+  function backupBanner() {
+    const m = store.getMeta();
+    const last = m.last_export_at ? new Date(m.last_export_at) : null;
+    const stale = !last || (Date.now() - last.getTime()) > 24 * 3600 * 1000;
+    if (!stale) return '';
+    return '<div class="alert warn">ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย ' +
+      (last ? 'ส่งออกสำรองล่าสุด ' + esc(fmtTime(m.last_export_at)) : 'ยังไม่เคยส่งออกสำรองข้อมูล') + ' · <a href="#/data">ส่งออกตอนนี้</a></div>';
+  }
+
+  /* ---------- screens ---------- */
+  function screenLogin() {
+    const users = window.PSCore ? store.all('user') : [];
+    const groups = Object.values(RL).map(r => {
+      const us = users.filter(u => u.role === r);
+      if (!us.length) return '';
+      return '<div class="card"><h3>' + esc(LABELS.role[r]) + '</h3><div class="row">' +
+        us.map(u => '<button data-uid="' + esc(u.user_id) + '" class="grow">' + esc(u.name) + (u.location_id ? '<span class="muted">· ' + esc(locName(u.location_id)) + '</span>' : '') + '</button>').join('') + '</div></div>';
+    }).join('');
+    $app.innerHTML = '<h2>เลือกผู้ใช้</h2><p class="muted">v1 ยังไม่มีล็อกอินจริง เลือกชื่อตัวเองเพื่อให้ระบบบันทึกผู้ทำรายการ</p>' + (groups || '<div class="empty">ยังไม่มีรายการผู้ใช้</div>');
+    $app.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => { localStorage.setItem(CURRENT_USER_KEY, b.dataset.uid); location.hash = '#/stock'; });
+  }
+
+  function stockCard(user, p, skus) {
+    const locs = svc.locations();
+    return '<div class="card"><div class="row"><h3 class="grow">' + esc(p.name) + '</h3><span class="badge">' + esc(LABELS.category[p.category] || p.category) + '</span></div>' +
+      skus.map(s => {
+        const cells = svc.stockBySku(s.sku).map(x => '<div class="loc-cell' + (user.location_id === x.location.location_id ? ' mine' : '') + '"><div class="n">' + x.qty + '</div><div class="l">' + esc(x.location.name) + '</div></div>').join('');
+        return '<div style="margin-top:10px"><div><span class="mono">' + esc(s.sku) + '</span> · ' + esc(s.color) + ' · ' + esc(s.size) + '</div><div class="loc-grid" style="grid-template-columns:repeat(' + locs.length + ',1fr)">' + cells + '</div></div>';
+      }).join('') + '</div>';
+  }
+
+  function screenStock(user, params) {
+    const q = params.get('q') || '';
+    $app.innerHTML = backupBanner() + '<h2>ค้นหาสต็อก</h2><div class="card"><div class="row"><input id="q" class="grow" placeholder="ชื่อสินค้า, SKU, สี หรือ QR" value="' + esc(q) + '" autocomplete="off"><button id="scan" class="primary">📷 สแกน QR</button></div></div><div id="results"></div>';
+    const $q = document.getElementById('q');
+    const $r = document.getElementById('results');
+    const show = (query, exact) => {
+      let res;
+      if (exact) { const s = svc.findByCode(query); res = s ? [{ product: store.find('product', p => p.product_id === s.product_id), skus: [s] }] : []; }
+      else res = svc.search(query);
+      $r.innerHTML = res.length ? res.map(r => stockCard(user, r.product, r.skus)).join('')
+        : '<div class="card empty">ไม่พบสินค้า' + (exact ? ' สำหรับรหัส <span class="mono">' + esc(query) + '</span> ลองค้นด้วยชื่อสินค้า' : '') + '</div>';
+    };
+    $q.addEventListener('input', () => show($q.value));
+    document.getElementById('scan').onclick = () => openScanner(code => { $q.value = code; show(code, true); });
+    show(q);
+  }
+
+  function screenDocs(user, params) {
+    const fs = params.get('status') || '', ft = params.get('type') || '';
+    const docs = store.all('stock_document').filter(d => (!fs || d.status === fs) && (!ft || d.doc_type === ft)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const types = svc.allowedDocTypes(user).filter(t => t !== DT.COUNT_ADJUST);
+    $app.innerHTML = backupBanner() + '<h2>เอกสารเคลื่อนไหวสต็อก</h2>' +
+      (types.length ? '<div class="card"><div class="muted" style="margin-bottom:6px">สร้างเอกสารใหม่</div><div class="row">' + types.map(t => '<a class="btn primary grow" href="#/doc/new?type=' + t + '">+ ' + esc(LABELS.doc_type[t]) + '</a>').join('') + '</div></div>' : '') +
+      '<div class="card row"><select id="fs" class="grow"><option value="">ทุกสถานะ</option>' + Object.values(ST).map(s => '<option value="' + s + '"' + (s === fs ? ' selected' : '') + '>' + esc(LABELS.status[s]) + '</option>').join('') + '</select>' +
+      '<select id="ft" class="grow"><option value="">ทุกประเภท</option>' + Object.values(DT).map(t => '<option value="' + t + '"' + (t === ft ? ' selected' : '') + '>' + esc(LABELS.doc_type[t]) + '</option>').join('') + '</select></div>' +
+      (docs.length ? docs.map(docRow).join('') : '<div class="card empty">ยังไม่มีรายการ</div>');
+    const apply = () => { const p = new URLSearchParams(); const s = document.getElementById('fs').value, t = document.getElementById('ft').value; if (s) p.set('status', s); if (t) p.set('type', t); location.hash = '#/docs' + (p.toString() ? '?' + p : ''); };
+    document.getElementById('fs').onchange = apply; document.getElementById('ft').onchange = apply;
+  }
+  function docRow(d) {
+    const route = (d.from_location_id ? esc(locName(d.from_location_id)) : '') + (d.from_location_id && d.to_location_id ? ' → ' : '') + (d.to_location_id ? esc(locName(d.to_location_id)) : '');
+    return '<a class="card list-item" href="#/doc/' + esc(d.doc_id) + '"><div class="row"><b class="grow">' + esc(LABELS.doc_type[d.doc_type]) + '</b>' + statusBadge(d) + '</div>' +
+      '<div class="muted"><span class="mono">' + esc(d.doc_id) + '</span> · ' + route + '</div><div class="muted">โดย ' + esc(svc.userName(d.created_by)) + ' · ' + esc(fmtTime(d.created_at)) + '</div></a>';
+  }
+
+  /* --- line picker used by create/edit --- */
+  function linePicker(container, state, opts) {
+    // state.lines: [{sku, qty_sent, reason}]
+    const render = () => {
+      const fromId = opts.getFrom();
+      container.innerHTML = '<div class="row"><input class="grow" id="lpQ" placeholder="ค้นชื่อสินค้า / SKU" autocomplete="off"><button id="lpScan">📷 สแกน</button></div><div id="lpRes"></div>' +
+        (state.lines.length ? '<div class="table-wrap"><table><thead><tr><th>SKU</th>' + (fromId ? '<th class="num">คงเหลือต้นทาง</th>' : '') + '<th class="num">จำนวน</th>' + (opts.reason ? '<th>เหตุผล</th>' : '') + '<th></th></tr></thead><tbody>' +
+          state.lines.map((l, i) => {
+            const avail = fromId ? svc.qtyAt(l.sku, fromId) : null;
+            const over = fromId && Number(l.qty_sent) > avail;
+            return '<tr><td><span class="mono">' + esc(l.sku) + '</span><div class="muted">' + esc(skuLabel(l.sku)) + '</div></td>' +
+              (fromId ? '<td class="num">' + avail + '</td>' : '') +
+              '<td class="num"><input type="number" min="1" step="1" inputmode="numeric" data-i="' + i + '" data-f="qty_sent" value="' + esc(l.qty_sent) + '">' + (over ? '<div class="diff-neg">เกินยอด (BR-07)</div>' : '') + '</td>' +
+              (opts.reason ? '<td><input data-i="' + i + '" data-f="reason" value="' + esc(l.reason || '') + '" placeholder="เหตุผล"></td>' : '') +
+              '<td><button class="danger" data-rm="' + i + '">ลบ</button></td></tr>';
+          }).join('') + '</tbody></table></div>' : '<div class="empty">ยังไม่มีรายการ</div>');
+      const $q = container.querySelector('#lpQ'), $res = container.querySelector('#lpRes');
+      const add = sku => { if (!state.lines.some(l => l.sku === sku)) state.lines.push({ sku, qty_sent: 1, reason: '' }); render(); };
+      $q.addEventListener('input', () => {
+        const v = $q.value.trim();
+        if (!v) { $res.innerHTML = ''; return; }
+        const hits = svc.search(v).flatMap(r => r.skus.map(s => ({ s, p: r.product }))).slice(0, 12);
+        $res.innerHTML = hits.length ? hits.map(h => '<button style="margin:4px 4px 0 0" data-add="' + esc(h.s.sku) + '">+ ' + esc(h.s.sku) + ' <span class="muted">' + esc(h.p.name) + ' ' + esc(h.s.color) + ' ' + esc(h.s.size) + '</span></button>').join('') : '<div class="muted">ไม่พบสินค้า</div>';
+        $res.querySelectorAll('[data-add]').forEach(b => b.onclick = () => add(b.dataset.add));
+      });
+      container.querySelector('#lpScan').onclick = () => openScanner(code => { const s = svc.findByCode(code); if (s) add(s.sku); else toast('ไม่พบสินค้า: ' + code + ' ลองค้นด้วยชื่อ'); });
+      container.querySelectorAll('input[data-i]').forEach(inp => inp.addEventListener('change', () => { const l = state.lines[+inp.dataset.i]; l[inp.dataset.f] = inp.dataset.f === 'qty_sent' ? inp.value : inp.value; render(); }));
+      container.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { state.lines.splice(+b.dataset.rm, 1); render(); });
+    };
+    render();
+    return render;
+  }
+  function skuLabel(sku) {
+    const s = store.find('sku', x => x.sku === sku); if (!s) return '';
+    const p = store.find('product', x => x.product_id === s.product_id);
+    return (p ? p.name + ' · ' : '') + s.color + ' · ' + s.size;
+  }
+
+  function screenDocForm(user, params, existing) {
+    const type = existing ? existing.doc_type : params.get('type');
+    const rule = DOC_RULES[type];
+    if (!rule || !rule.enabled || !svc.allowedDocTypes(user).includes(type) || type === DT.COUNT_ADJUST) { $app.innerHTML = '<div class="alert error">ไม่มีสิทธิ์สร้างเอกสารประเภทนี้</div>'; return; }
+    const fromOpts = svc.locationOptions(user, type, 'from'), toOpts = svc.locationOptions(user, type, 'to');
+    const state = { from: existing ? existing.from_location_id : (fromOpts[0] || {}).location_id || null, to: existing ? existing.to_location_id : null,
+      lines: existing ? svc.getLines(existing.doc_id).map(l => ({ sku: l.sku, qty_sent: l.qty_sent, reason: l.reason })) : [] };
+    if (!existing) { const firstTo = toOpts.find(l => l.location_id !== state.from); state.to = firstTo ? firstTo.location_id : null; }
+    const sel = (id, opts, val) => '<select id="' + id + '">' + opts.map(l => '<option value="' + esc(l.location_id) + '"' + (l.location_id === val ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</select>';
+    $app.innerHTML = '<h2>' + (existing ? 'แก้ไขร่าง ' : 'สร้าง ') + esc(LABELS.doc_type[type]) + '</h2><div id="err"></div><div class="card">' +
+      (rule.from_type ? '<label class="f">ต้นทาง</label>' + sel('from', fromOpts, state.from) : '') +
+      (rule.to_type ? '<label class="f">ปลายทาง</label>' + sel('to', toOpts, state.to) : '') +
+      '<label class="f">หมายเหตุ (ถ้ามี)</label><input id="note" autocomplete="off"></div>' +
+      '<div class="card"><h3>รายการสินค้า</h3><div id="lines"></div></div>' +
+      '<div class="row"><button id="saveDraft" class="grow">บันทึกร่าง</button><button id="saveSend" class="primary grow">บันทึกและส่ง</button></div>';
+    const $err = document.getElementById('err');
+    const rerender = linePicker(document.getElementById('lines'), state, { getFrom: () => state.from, reason: rule.line_reason_required });
+    if (rule.from_type) document.getElementById('from').onchange = e => { state.from = e.target.value; rerender(); };
+    if (rule.to_type) document.getElementById('to').onchange = e => { state.to = e.target.value; };
+    const save = send => run(() => {
+      const input = { doc_type: type, from_location_id: state.from, to_location_id: state.to, lines: state.lines, note: document.getElementById('note').value };
+      let id;
+      if (existing) { svc.updateDraft(user, existing.doc_id, input); id = existing.doc_id; } else id = svc.createDocument(user, input);
+      if (send) {
+        try { svc.sendDocument(user, id, ''); }
+        catch (e) { location.hash = '#/doc/' + id; setTimeout(() => toast('บันทึกเป็นร่างแล้ว แต่ส่งไม่ได้: ' + (e.details ? e.details[0] : e.message)), 50); return; }
+      }
+      toast(send ? 'ส่งเอกสารแล้ว' : 'บันทึกร่างแล้ว');
+      location.hash = '#/doc/' + id;
+    }, $err);
+    document.getElementById('saveDraft').onclick = () => save(false);
+    document.getElementById('saveSend').onclick = () => save(true);
+  }
+
+  function screenDoc(user, id, params) {
+    const doc = svc.getDoc(id);
+    if (!doc) { $app.innerHTML = '<div class="card empty">ไม่พบเอกสาร</div>'; return; }
+    if (params.get('edit') === '1' && svc.canEditDraft(user, doc)) return screenDocForm(user, params, doc);
+    const lines = svc.getLines(id);
+    const rule = DOC_RULES[doc.doc_type];
+    const isCount = doc.doc_type === DT.COUNT_ADJUST;
+    const canRecv = svc.canReceive(user, doc), canConf = svc.canConfirm(user, doc);
+    const selfConfirm = canConf && doc.created_by === user.user_id;
+
+    let head = isCount ? '<th class="num">ยอดระบบ</th><th class="num">ยอดนับ</th><th class="num">ส่วนต่าง</th>' : '<th class="num">ส่ง</th>' + (rule.receive_step ? '<th class="num">รับจริง</th>' : '');
+    head += '<th class="num">คอนเฟิร์ม</th><th>เหตุผล</th>';
+    const rows = lines.map(l => {
+      let c = '';
+      if (isCount) {
+        const sys = l.qty_system;
+        const diff = sys === null ? null : l.qty_counted - sys;
+        c += '<td class="num">' + (sys === null ? '<span class="muted">(ตอนส่ง)</span>' : sys) + '</td><td class="num">' + l.qty_counted + '</td><td class="num ' + (diff > 0 ? 'diff-pos' : diff < 0 ? 'diff-neg' : '') + '">' + (diff === null ? '-' : (diff > 0 ? '+' : '') + diff) + '</td>';
+      } else {
+        c += '<td class="num">' + l.qty_sent + '</td>';
+        if (rule.receive_step) {
+          if (canRecv) c += '<td class="num"><input type="number" min="0" step="1" inputmode="numeric" data-recv="' + esc(l.sku) + '" value="' + l.qty_sent + '"></td>';
+          else c += '<td class="num ' + (l.qty_received !== null && l.qty_received !== l.qty_sent ? 'diff-neg' : '') + '">' + (l.qty_received === null ? '-' : l.qty_received) + '</td>';
+        }
+      }
+      if (canConf) {
+        const exp = svc.expectedQty(doc, l);
+        c += '<td class="num"><input type="number" min="0" step="1" inputmode="numeric" data-conf="' + esc(l.sku) + '" value="' + exp + '"></td><td><input data-reason="' + esc(l.sku) + '" value="' + esc(l.reason || '') + '" placeholder="เหตุผล"></td>';
+      } else {
+        c += '<td class="num">' + (l.qty_confirmed === null ? '-' : l.qty_confirmed) + '</td><td>' + esc(l.reason || '') + '</td>';
+      }
+      return '<tr><td><span class="mono">' + esc(l.sku) + '</span><div class="muted">' + esc(skuLabel(l.sku)) + '</div></td>' + c + '</tr>';
+    }).join('');
+
+    const history = svc.auditFor(id).map(a => '<li class="' + (a.action === ENUMS.audit_action.SELF_CONFIRM_WARNING ? 'warn' : '') + '"><b>' + esc(LABELS.audit_action[a.action] || a.action) + '</b> · ' + esc(svc.userName(a.performed_by)) + '<div class="muted">' + esc(fmtTime(a.performed_at)) + (a.note ? ' · ' + esc(a.note) : '') + '</div></li>').join('');
+
+    let actions = '';
+    if (svc.canEditDraft(user, doc)) {
+      actions += isCount ? '' : '<a class="btn grow" href="#/doc/' + esc(id) + '?edit=1">แก้ไขร่าง</a>';
+      actions += '<button id="actSend" class="primary grow">ส่ง</button>';
+    }
+    if (canRecv) actions += '<button id="actRecv" class="primary grow">ยืนยันรับของ</button>';
+    if (canConf) actions += '<button id="actConf" class="primary grow">คอนเฟิร์ม</button>';
+    if (svc.canCancel(user, doc)) actions += '<button id="actCancel" class="danger grow">ยกเลิกเอกสาร</button>';
+
+    let notes = '';
+    if (doc.mismatch_flag) notes += '<div class="alert error"><b>mismatch:</b> จำนวนรับไม่เท่าจำนวนส่ง หลังบ้านต้องใส่เหตุผลก่อนคอนเฟิร์ม (BR-02)</div>';
+    if (doc.status !== ST.CONFIRMED && doc.status !== ST.CANCELLED) notes += '<div class="alert warn">ยอดสต็อกยังไม่เปลี่ยนจนกว่าหลังบ้านจะคอนเฟิร์ม (BR-01)</div>';
+    if (selfConfirm) notes += '<div class="alert warn">คุณเป็นผู้สร้างเอกสารนี้เอง ถ้าคอนเฟิร์ม ระบบจะบันทึกคำเตือนไว้ในประวัติ (BR-05)</div>';
+    if (canConf && isCount) { const pend = svc.pendingDocsForLocation(doc.to_location_id); if (pend.length) notes += '<div class="alert warn">ที่เก็บนี้มีเอกสารค้าง ' + pend.length + ' รายการ ตรวจก่อนคอนเฟิร์มยอดนับ</div>'; }
+
+    $app.innerHTML = '<p><a href="#/docs">← เอกสารทั้งหมด</a></p><div class="card"><div class="row"><h2 class="grow">' + esc(LABELS.doc_type[doc.doc_type]) + '</h2>' + statusBadge(doc) + '</div>' +
+      '<div class="muted"><span class="mono">' + esc(doc.doc_id) + '</span></div>' +
+      (doc.from_location_id ? '<div>ต้นทาง: <b>' + esc(locName(doc.from_location_id)) + '</b></div>' : '') +
+      (doc.to_location_id ? '<div>' + (isCount ? 'ที่เก็บที่นับ' : 'ปลายทาง') + ': <b>' + esc(locName(doc.to_location_id)) + '</b></div>' : '') +
+      '<div class="muted">สร้างโดย ' + esc(svc.userName(doc.created_by)) + ' · ' + esc(fmtTime(doc.created_at)) + '</div></div>' +
+      notes + '<div id="err"></div>' +
+      '<div class="card table-wrap"><table><thead><tr><th>SKU</th>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (canRecv || canConf || actions ? '<div class="card"><label class="f">หมายเหตุสำหรับขั้นตอนนี้</label><input id="actNote" autocomplete="off"><div class="row" style="margin-top:10px">' + actions + '</div></div>' : '') +
+      '<div class="card"><h3>ประวัติ (US-05)</h3><ul class="timeline">' + history + '</ul></div>';
+
+    const $err = document.getElementById('err');
+    const note = () => (document.getElementById('actNote') || {}).value || '';
+    const reload = msg => { toast(msg); route(); };
+    const b = id2 => document.getElementById(id2);
+    if (b('actSend')) b('actSend').onclick = () => run(() => { svc.sendDocument(user, id, note()); reload('ส่งเอกสารแล้ว'); }, $err);
+    if (b('actRecv')) b('actRecv').onclick = () => run(() => {
+      const q = {}; $app.querySelectorAll('[data-recv]').forEach(i => { q[i.dataset.recv] = i.value === '' ? NaN : Number(i.value); });
+      const mm = svc.receiveDocument(user, id, q, note()); reload(mm ? 'บันทึกรับแล้ว (ติดธง mismatch)' : 'บันทึกรับแล้ว');
+    }, $err);
+    if (b('actConf')) b('actConf').onclick = () => run(() => {
+      const ls = {}; $app.querySelectorAll('[data-conf]').forEach(i => { ls[i.dataset.conf] = { qty_confirmed: i.value, reason: ($app.querySelector('[data-reason="' + i.dataset.conf + '"]') || {}).value }; });
+      svc.confirmDocument(user, id, { lines: ls, note: note() }); reload('คอนเฟิร์มแล้ว ยอดสต็อกอัปเดต');
+    }, $err);
+    if (b('actCancel')) b('actCancel').onclick = () => run(() => {
+      const r = note(); if (!r.trim()) throw new AppError('ใส่เหตุผลการยกเลิกในช่องหมายเหตุก่อน');
+      svc.cancelDocument(user, id, r); reload('ยกเลิกเอกสารแล้ว');
+    }, $err);
+  }
+
+  function screenCount(user, params) {
+    const locs = svc.allowedCountLocations(user);
+    if (!locs.length) { $app.innerHTML = '<div class="alert error">บทบาทนี้นับสต็อกไม่ได้</div>'; return; }
+    const loc = params.get('loc') && locs.some(l => l.location_id === params.get('loc')) ? params.get('loc') : locs[0].location_id;
+    const counts = {};
+    const skus = store.all('sku');
+    const pend = svc.pendingDocsForLocation(loc);
+    $app.innerHTML = backupBanner() + '<h2>นับสต็อก</h2><div class="card"><label class="f">ที่เก็บ</label><select id="loc">' + locs.map(l => '<option value="' + esc(l.location_id) + '"' + (l.location_id === loc ? ' selected' : '') + '>' + esc(l.name) + '</option>').join('') + '</select>' +
+      '<div class="row" style="margin-top:8px"><input id="cq" class="grow" placeholder="กรองด้วยชื่อ / SKU" autocomplete="off"><button id="cscan">📷 สแกน</button></div><div class="muted" style="margin-top:6px">กรอกเฉพาะรายการที่นับ ช่องว่าง = ไม่ได้นับ</div></div>' +
+      (pend.length ? '<div class="alert warn">ที่เก็บนี้มีเอกสารที่ยังไม่คอนเฟิร์ม ' + pend.length + ' รายการ ยอดระบบอาจยังไม่รวมของที่กำลังเคลื่อนไหว (' + pend.map(d => esc(d.doc_id)).join(', ') + ')</div>' : '') +
+      '<div id="err"></div><div class="card table-wrap"><table><thead><tr><th>SKU</th><th class="num">ยอดระบบ</th><th class="num">ยอดนับ</th><th class="num">ต่าง</th><th>เหตุผล (ถ้าต่าง)</th></tr></thead><tbody id="crows"></tbody></table></div>' +
+      '<div class="row"><button id="csend" class="primary grow">ส่งผลนับให้หลังบ้านยืนยัน</button></div>';
+    const $rows = document.getElementById('crows');
+    const draw = filter => {
+      const f = (filter || '').trim().toLowerCase();
+      const list = skus.filter(s => !f || s.sku.toLowerCase().includes(f) || skuLabel(s.sku).toLowerCase().includes(f) || (s.qr_code || '').toLowerCase() === f);
+      $rows.innerHTML = list.length ? list.map(s => {
+        const sys = svc.qtyAt(s.sku, loc), c = counts[s.sku] || {};
+        const diff = c.qty === undefined || c.qty === '' ? null : Number(c.qty) - sys;
+        return '<tr><td><span class="mono">' + esc(s.sku) + '</span><div class="muted">' + esc(skuLabel(s.sku)) + '</div></td><td class="num">' + sys + '</td>' +
+          '<td class="num"><input type="number" min="0" step="1" inputmode="numeric" data-c="' + esc(s.sku) + '" value="' + esc(c.qty === undefined ? '' : c.qty) + '"></td>' +
+          '<td class="num ' + (diff > 0 ? 'diff-pos' : diff < 0 ? 'diff-neg' : '') + '">' + (diff === null ? '' : (diff > 0 ? '+' : '') + diff) + '</td>' +
+          '<td>' + (diff ? '<input data-r="' + esc(s.sku) + '" value="' + esc(c.reason || '') + '" placeholder="ต้องใส่เหตุผล (BR-06)">' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="empty">ไม่พบสินค้า</td></tr>';
+      $rows.querySelectorAll('[data-c]').forEach(i => i.addEventListener('change', () => { counts[i.dataset.c] = Object.assign(counts[i.dataset.c] || {}, { qty: i.value }); draw(document.getElementById('cq').value); }));
+      $rows.querySelectorAll('[data-r]').forEach(i => i.addEventListener('input', () => { counts[i.dataset.r] = Object.assign(counts[i.dataset.r] || {}, { reason: i.value }); }));
+    };
+    draw('');
+    document.getElementById('loc').onchange = e => { location.hash = '#/count?loc=' + encodeURIComponent(e.target.value); };
+    document.getElementById('cq').addEventListener('input', e => draw(e.target.value));
+    document.getElementById('cscan').onclick = () => openScanner(code => { const s = svc.findByCode(code); if (!s) { toast('ไม่พบสินค้า: ' + code + ' ลองค้นด้วยชื่อ'); return; } document.getElementById('cq').value = s.sku; draw(s.sku); const i = $rows.querySelector('[data-c]'); if (i) i.focus(); });
+    document.getElementById('csend').onclick = () => run(() => {
+      const lines = Object.entries(counts).filter(([, c]) => c.qty !== undefined && c.qty !== '').map(([sku, c]) => ({ sku, qty_counted: Number(c.qty), reason: c.reason || '' }));
+      if (!lines.length) throw new AppError('ยังไม่ได้กรอกยอดนับ');
+      const missing = lines.filter(l => l.qty_counted !== svc.qtyAt(l.sku, loc) && !l.reason.trim()).map(l => l.sku + ': ยอดต่างจากระบบ ต้องใส่เหตุผล (BR-06)');
+      if (missing.length) throw new AppError('ส่งไม่ได้', missing);
+      const id = svc.createDocument(user, { doc_type: DT.COUNT_ADJUST, to_location_id: loc, lines });
+      try { svc.sendDocument(user, id, ''); }
+      catch (e) { location.hash = '#/doc/' + id; setTimeout(() => toast('บันทึกเป็นร่างแล้ว แต่ส่งไม่ได้: ' + (e.details ? e.details[0] : e.message)), 50); return; }
+      toast('ส่งผลนับแล้ว รอหลังบ้านยืนยัน'); location.hash = '#/doc/' + id;
+    }, document.getElementById('err'));
+  }
+
+  function screenConfirm(user) {
+    if (user.role !== RL.BACK_OFFICE) { $app.innerHTML = '<div class="alert error">เฉพาะหลังบ้าน (BR-04)</div>'; return; }
+    const docs = store.all('stock_document').filter(d => svc.canConfirm(user, d));
+    const waitingRecv = store.all('stock_document').filter(d => d.status === ST.SENT && DOC_RULES[d.doc_type].receive_step);
+    docs.sort((a, b) => (b.mismatch_flag - a.mismatch_flag) || a.created_at.localeCompare(b.created_at));
+    $app.innerHTML = backupBanner() + '<h2>รอคอนเฟิร์ม (' + docs.length + ')</h2>' + (docs.length ? docs.map(docRow).join('') : '<div class="card empty">ยังไม่มีรายการ</div>') +
+      '<h3 style="margin-top:16px">รอสาขายืนยันรับ (' + waitingRecv.length + ')</h3>' + (waitingRecv.length ? waitingRecv.map(docRow).join('') : '<div class="card empty">ยังไม่มีรายการ</div>');
+  }
+
+  function screenAudit(user, params) {
+    const q = (params.get('q') || '').toLowerCase();
+    const logs = store.all('audit_log').sort((a, b) => b.performed_at.localeCompare(a.performed_at) || b.log_id.localeCompare(a.log_id))
+      .filter(a => !q || (a.doc_id || '').toLowerCase().includes(q) || svc.userName(a.performed_by).toLowerCase().includes(q) || a.action.includes(q));
+    $app.innerHTML = '<h2>Audit log</h2><p class="muted">บันทึกเขียนอย่างเดียว แก้ไขหรือลบไม่ได้ (NFR-05)</p><div class="card"><input id="aq" placeholder="กรองด้วยเลขเอกสาร ชื่อผู้ทำ หรือ action" value="' + esc(q) + '"></div>' +
+      '<div class="card table-wrap"><table><thead><tr><th>เวลา</th><th>ผู้ทำ</th><th>การกระทำ</th><th>เอกสาร</th><th>หมายเหตุ</th></tr></thead><tbody>' +
+      (logs.length ? logs.map(a => '<tr><td>' + esc(fmtTime(a.performed_at)) + '</td><td>' + esc(svc.userName(a.performed_by)) + '</td><td>' + esc(LABELS.audit_action[a.action] || a.action) + '</td><td>' + (a.doc_id ? '<a class="mono" href="#/doc/' + esc(a.doc_id) + '">' + esc(a.doc_id) + '</a>' : '-') + '</td><td>' + esc(a.note) + '</td></tr>').join('') : '<tr><td colspan="5" class="empty">ยังไม่มีรายการ</td></tr>') +
+      '</tbody></table></div>';
+    document.getElementById('aq').addEventListener('change', e => { location.hash = '#/audit' + (e.target.value ? '?q=' + encodeURIComponent(e.target.value) : ''); });
+  }
+
+  function screenData(user) {
+    const m = store.getMeta();
+    const isBO = user.role === RL.BACK_OFFICE;
+    $app.innerHTML = '<h2>Export / Import</h2>' +
+      '<div class="alert warn">v1 เก็บข้อมูลในเบราว์เซอร์ของเครื่องนี้เท่านั้น แต่ละเครื่องมีข้อมูลแยกกัน ล้างข้อมูลเบราว์เซอร์แล้วข้อมูลหาย ส่งออกสำรองเป็นประจำ (NFR-07)</div>' +
+      '<div id="err"></div>' +
+      '<div class="card"><h3>ส่งออก (Export)</h3><div class="muted">ส่งออกล่าสุด: ' + esc(m.last_export_at ? fmtTime(m.last_export_at) : 'ยังไม่เคย') + '</div>' +
+      '<div class="row" style="margin-top:8px"><button id="exJson" class="primary grow">⬇ สำรองทั้งหมด (JSON)</button></div>' +
+      '<div class="row" style="margin-top:8px"><select id="exEnt" class="grow">' + Object.keys(ENTITY_FIELDS).map(e => '<option>' + e + '</option>').join('') + '</select><button id="exCsv">⬇ CSV</button></div></div>' +
+      (isBO ? '<div class="card"><h3>นำเข้า (Import) · หลังบ้านเท่านั้น</h3>' +
+        '<label class="f">กู้คืนจาก JSON (แทนที่ข้อมูลทั้งหมดในเครื่องนี้)</label><input type="file" id="imJson" accept=".json,application/json">' +
+        '<label class="f">นำเข้าข้อมูลหลักจาก CSV (เพิ่มหรืออัปเดตตาม ID)</label><div class="row"><select id="imEnt" class="grow">' + MASTER_ENTITIES.map(e => '<option>' + e + '</option>').join('') + '</select><input type="file" id="imCsv" accept=".csv,text/csv" class="grow"></div>' +
+        '<div class="muted" style="margin-top:6px">คอลัมน์ CSV: ' + MASTER_ENTITIES.map(e => '<b>' + e + '</b> = ' + ENTITY_FIELDS[e].join(', ')).join(' · ') + '</div></div>' : '<div class="card muted">การนำเข้าข้อมูลทำได้เฉพาะหลังบ้าน</div>');
+    const $err = document.getElementById('err');
+    document.getElementById('exJson').onclick = () => run(() => { download('ps-stock-backup-' + stamp() + '.json', svc.exportJSON(user), 'application/json'); toast('ส่งออกแล้ว'); screenData(user); }, $err);
+    document.getElementById('exCsv').onclick = () => run(() => { const e = document.getElementById('exEnt').value; download('ps-stock-' + e + '-' + stamp() + '.csv', svc.exportCSV(user, e), 'text/csv'); toast('ส่งออกแล้ว'); }, $err);
+    const readFile = (input, cb) => { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { cb(String(r.result)); input.value = ''; }; r.onerror = () => { $err.innerHTML = errorBox(new AppError('อ่านไฟล์ไม่สำเร็จ')); }; r.readAsText(f); };
+    if (isBO) {
+      document.getElementById('imJson').onchange = e => readFile(e.target, text => run(() => {
+        if (!window.confirm('การกู้คืนจะแทนที่ข้อมูลทั้งหมดในเครื่องนี้ ควรส่งออกสำรองก่อน ดำเนินการต่อ?')) return;
+        svc.importJSON(user, text);
+        if (!svc.getUser(user.user_id)) { localStorage.removeItem(CURRENT_USER_KEY); location.hash = '#/login'; return; }
+        $err.innerHTML = '<div class="alert ok">นำเข้าสำเร็จ</div>';
+      }, $err));
+      document.getElementById('imCsv').onchange = e => readFile(e.target, text => run(() => { const n = svc.importCSV(user, document.getElementById('imEnt').value, text); $err.innerHTML = '<div class="alert ok">นำเข้า ' + n + ' แถวสำเร็จ</div>'; }, $err));
+    }
+  }
+
+  /* ---------- router ---------- */
+  function route() {
+    if (storageError) { $app.innerHTML = errorBox(new AppError('เปิดที่เก็บข้อมูลในเบราว์เซอร์ไม่ได้: ' + storageError.message)); return; }
+    const [path, qs] = (location.hash || '#/stock').split('?');
+    const params = new URLSearchParams(qs || '');
+    const user = currentUser();
+    if (!user || path === '#/login') { renderChrome(null); screenLogin(); return; }
+    renderChrome(user);
+    const parts = path.split('/');
+    window.scrollTo(0, 0);
+    switch (parts[1]) {
+      case 'docs': return screenDocs(user, params);
+      case 'doc': return parts[2] === 'new' ? screenDocForm(user, params, null) : screenDoc(user, decodeURIComponent(parts[2] || ''), params);
+      case 'count': return screenCount(user, params);
+      case 'confirm': return screenConfirm(user);
+      case 'audit': return screenAudit(user, params);
+      case 'data': return screenData(user);
+      default: return screenStock(user, params);
+    }
+  }
+  window.addEventListener('hashchange', route);
+  window.addEventListener('storage', e => { if (e.key === 'ps_stock_v1') { store.load(); route(); } });
+  route();
+})();
+</script>
+</body>
+</html>
